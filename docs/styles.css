@@ -694,7 +694,28 @@ h3 {
 }
 
 .download-grid a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 11px;
+  background: var(--blue);
+  color: white;
   font-weight: 750;
+  text-decoration: none;
+  box-shadow: 0 10px 22px rgba(11, 102, 228, 0.2);
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.download-grid a:hover {
+  background: var(--blue-deep);
+  transform: translateY(-1px);
+}
+
+.download-grid a:focus-visible {
+  outline: 2.4px solid var(--blue-deep);
+  outline-offset: 3px;
 }
 
 .signing-note {
