@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:required="false" android:name="android.hardware.camera"/>
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <application android:icon="@mipmap/ic_launcher" android:label="novmic Lite"
+        android:usesCleartextTraffic="true" android:allowBackup="false">
+        <meta-data android:value="2" android:name="flutterEmbedding"/>
+        <activity android:exported="true" android:name=".MainActivity"
+            android:launchMode="singleTop" android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Lite"
+            android:configChanges="density|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|locale|layoutDirection|fontScale|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ScanActivity" android:theme="@style/Lite" android:exported="false" />
+    </application>
+</manifest>
+

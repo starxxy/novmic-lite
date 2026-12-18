@@ -1,0 +1,7 @@
+allprojects { repositories { google(); mavenCentral() } }
+rootProject.buildDir = file('../build')
+subprojects { module ->
+    module.buildDir = new File(rootProject.buildDir, module.name)
+    module.evaluationDependsOn(':app')
+}
+tasks.register('clean', Delete) { delete rootProject.buildDir }
