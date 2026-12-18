@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+
+<html data-lang="en" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#0b66e4" name="theme-color"/>
+<meta content="novmic Lite sends phone input to the active cursor on Windows or macOS over a trusted local network." name="description"/>
+<meta content="novmic Lite · Guide" property="og:title"/><meta content="en_US" property="og:locale"/>
+<meta content="Phone input to the active desktop cursor over a trusted LAN." property="og:description"/>
+<meta content="https://starxxy.github.io/novmic-lite/assets/guide/windows-main.png" property="og:image"/>
+<title>novmic Lite · Guide</title>
+<link href="assets/logo.png" rel="icon" type="image/png"/>
+<link href="styles.css" rel="stylesheet"/>
+<script defer="" src="app.js"></script>
+<link href="https://starxxy.github.io/novmic-lite/en.html" rel="canonical"/><link href="./" hreflang="zh-CN" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">
+
+Skip to content
+</a>
+<header class="site-header">
+<a aria-label="novmic Lite GitHub" class="brand" href="https://github.com/starxxy/novmic-lite">
+<img alt="" height="36" src="assets/logo.png" width="36"/>
+<span>novmic Lite</span>
+</a>
+<nav aria-label="Primary navigation" class="site-nav">
+<a href="#guide">Guide</a>
+<a href="#security">Safety</a>
+<a href="#download">Download</a>
+</nav>
+<div aria-label="Language" class="language-switch" role="group"><a href="./" hreflang="zh-CN" lang="zh-CN">中</a><span aria-hidden="true">/</span><a aria-current="page" class="is-active" href="en.html">EN</a></div>
+</header>
+<main id="main">
+<section aria-labelledby="hero-title" class="hero">
+<div class="hero-copy">
+<p class="hero-kicker">
+
+Trusted LAN · No cloud relay
+</p>
+<h1 id="hero-title">
+
+Type on your phone.<br/>Land at the cursor.
+</h1>
+<p class="hero-lede">
+
+Use your phone keyboard or voice input and send text straight to the active field on Windows or macOS. The desktop clients are built in Rust with native interfaces and no account requirement.
+</p>
+<div class="hero-actions">
+<a class="button button-primary" href="https://github.com/starxxy/novmic-lite/releases/latest">
+
+Download 3.0.0
+</a>
+<a class="button button-secondary" href="#guide">
+
+Read the guide
+</a>
+</div>
+<ul aria-label="Supported platforms" class="platform-list">
+<li>Windows 10/11<small>x64</small></li>
+<li>macOS 13+<small>arm64 · x86_64</small></li>
+<li>Android 6+<small>arm64 · x86_64</small></li>
+</ul>
+</div>
+<div class="hero-visual">
+<div aria-hidden="true" class="signal-line"></div>
+<figure class="hero-window">
+<img alt="novmic Lite Windows window with numbered frames for the local address, phone download, pairing, and connection state" src="assets/guide/windows-main.png"/>
+</figure>
+<div class="phone-card">
+<div class="phone-status"><span></span>Connected</div>
+
+Hello, NovaMic
+<div aria-hidden="true" class="phone-actions">
+<span></span><span></span>
+</div>
+</div>
+<p class="hero-caption">
+
+Real UI · Tested end to end
+</p>
+</div>
+</section>
+<section aria-labelledby="quick-title" class="quick-start">
+<div class="section-heading compact">
+<p class="section-kicker">
+
+Three steps
+</p>
+<h2 id="quick-title">
+
+Create a direct input path on your current local network
+</h2>
+</div>
+<ol class="steps-overview">
+<li>
+<span class="step-number">01</span>
+<h3>Ready the computer</h3>
+<p>Install the desktop client and make sure your phone can reach the shown LAN address on TCP 9757.</p>
+</li>
+<li>
+<span class="step-number">02</span>
+<h3>Scan and pair</h3>
+<p>Choose “Pair phone” on the desktop, scan the code on Android, then check the device name and 12-digit code.</p>
+</li>
+<li>
+<span class="step-number">03</span>
+<h3>Type to the cursor</h3>
+<p>Focus the target field on the computer, then type on the phone. The phone shows a receipt after the desktop confirms the input.</p>
+</li>
+</ol>
+</section>
+<section aria-labelledby="guide-title" class="guide" id="guide">
+<div class="section-heading">
+<p class="section-kicker">
+
+Illustrated guide
+</p>
+<h2 id="guide-title">
+
+Follow the numbered controls
+</h2>
+<p>
+
+The screenshots come from the running product. Blue frames and numbers match the notes below. LAN addresses and device identifiers have been blurred.
+</p>
+</div>
+<article aria-labelledby="windows-step-title" class="guide-step">
+<div class="guide-copy">
+<p class="step-index">01 · WINDOWS</p>
+<h3 id="windows-step-title">Start the desktop client and prepare pairing</h3>
+<p class="guide-intro">
+
+The Windows client uses Rust and Win32. Confirm the local address, then install the phone app or start pairing.
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>Local address.</strong> The phone and computer must be on reachable networks. Switch to another interface if the phone cannot reach the default one.</li>
+<li><span class="callout-number">2</span><strong>Get the phone app.</strong> Open the download page shown by the client and get the same bundled APK.</li>
+<li><span class="callout-number">3</span><strong>Pair phone.</strong> Open the QR code and the 12-digit pairing code.</li>
+<li><span class="callout-number">4</span><strong>Wait for connection.</strong> Start sending text only after the status changes to connected.</li>
+</ol>
+</div>
+<figure class="guide-figure narrow">
+<img alt="novmic Lite Windows window with numbered frames for the local address, phone download, pairing, and connection state" src="assets/guide/windows-main.png"/>
+<figcaption>
+
+Windows 10/11 x64 main window
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="android-main-title" class="guide-step reverse">
+<div class="guide-copy">
+<p class="step-index">02 · ANDROID</p>
+<h3 id="android-main-title">Connect the computer and send text</h3>
+<p class="guide-intro">
+
+The Android app keeps your system keyboard and voice input. Pairing stays on the device and the app attempts to reconnect after a restart.
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>Connection state.</strong> Wait for “Connected” before sending.</li>
+<li><span class="callout-number">2</span><strong>Current computer.</strong> Use the edit control to manage paired devices.</li>
+<li><span class="callout-number">3</span><strong>More options.</strong> Reconnect, control auto-send and Enter behavior, or pair another way.</li>
+<li><span class="callout-number">4</span><strong>Compose field.</strong> Focus the target field on the computer first. Auto-send is on by default.</li>
+<li><span class="callout-number">5</span><strong>Delete.</strong> Tap for Backspace. Hold to select all and clear the active desktop field.</li>
+<li><span class="callout-number">6</span><strong>Send.</strong> Completes after the desktop confirms input. An empty draft sends one Enter.</li>
+</ol>
+</div>
+<figure class="guide-figure phone">
+<img alt="Android main screen with numbered frames for connection state, current computer, more options, compose field, delete, and send" src="assets/guide/android-main.png"/>
+<figcaption>
+
+Android main screen
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="android-options-title" class="guide-step">
+<div class="guide-copy">
+<p class="step-index">03 · OPTIONS</p>
+<h3 id="android-options-title">Adjust delivery and pairing options</h3>
+<p class="guide-intro">
+
+More options contains auto-send, Enter behavior and alternative pairing methods. When in doubt, turn off auto-Enter until you confirm the text is landing in the right field.
+</p>
+<ol class="callouts compact-grid">
+<li><span class="callout-number">1</span><strong>Reconnect</strong> to the current computer.</li>
+<li><span class="callout-number">2</span><strong>Auto-send</strong> sends after typing pauses.</li>
+<li><span class="callout-number">3</span><strong>Auto-Enter</strong> presses Return after the desktop confirms input.</li>
+<li><span class="callout-number">4</span><strong>Scan to pair.</strong></li>
+<li><span class="callout-number">5</span><strong>Enter the address and code manually.</strong></li>
+<li><span class="callout-number">6</span><strong>View version, license and third-party notices.</strong></li>
+</ol>
+</div>
+<figure class="guide-figure phone">
+<img alt="Android more-options sheet with numbered frames for reconnection, auto-send, auto-Enter, scan pairing, manual IP, and About" src="assets/guide/android-menu.png"/>
+<figcaption>
+
+More options
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="macos-about-title" class="guide-step reverse">
+<div class="guide-copy">
+<p class="step-index">04 · MACOS</p>
+<h3 id="macos-about-title">Choose the right build and review permissions</h3>
+<p class="guide-intro">
+
+Use the arm64 build on Apple Silicon and the x86_64 build on Intel. Before first use, allow novmic Lite under System Settings → Privacy &amp; Security → Accessibility.
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>Confirm the architecture.</strong> The About window should match the DMG you installed.</li>
+<li><span class="callout-number">2</span><strong>Review ownership and limits.</strong> Original work is © 9hao.maker. Use a trusted LAN only. Text is sent as plaintext.</li>
+<li><span class="callout-number">3</span><strong>Review licenses.</strong> The product license and third-party notices ship with the app.</li>
+</ol>
+</div>
+<figure class="guide-figure">
+<img alt="macOS About window with numbered frames for architecture, copyright and LAN limits, and legal-notice controls" src="assets/guide/macos-about.png"/>
+<figcaption>
+
+macOS About window · arm64
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="result-title" class="guide-step">
+<div class="guide-copy">
+<p class="step-index">05 · RESULT</p>
+<h3 id="result-title">Check the target window and delivered text</h3>
+<p class="guide-intro">
+
+Leave the cursor in the intended field before sending. Password fields, secure desktops, elevated windows, some games and custom controls may reject input. A receipt means the system accepted the keystrokes, so still verify the visible result.
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>Target app.</strong> Confirm the foreground window and title.</li>
+<li><span class="callout-number">2</span><strong>Delivered text.</strong> Verify the text and line breaks before continuing.</li>
+</ol>
+</div>
+<figure class="guide-figure result-figure">
+<img alt="TextEdit on macOS receiving phone input, with numbered frames for the target window and delivered text" src="assets/guide/macos-input.png"/>
+<figcaption>
+
+Actual Android → macOS end-to-end result
+</figcaption>
+</figure>
+</article>
+</section>
+<section aria-labelledby="security-title" class="security" id="security">
+<div class="security-copy">
+<p class="section-kicker">
+
+Operating limits
+</p>
+<h2 id="security-title">
+
+Built for a trusted LAN, not public-internet remote typing
+</h2>
+<p>
+
+Pairing performs mutual authentication. Text bodies, pairing pages and APK downloads travel as plaintext over the LAN. Do not expose the port to the internet, publish pairing codes, or send passwords, keys or one-time codes.
+</p>
+</div>
+<ul class="security-facts">
+<li><strong>TCP 9757</strong>Desktop listening port</li>
+<li><strong>12-digit</strong>Pairing code to compare</li>
+<li><strong>Rust</strong>Shared desktop transport core</li>
+<li><strong>Local</strong>No cloud account required</li>
+</ul>
+</section>
+<section aria-labelledby="download-title" class="download" id="download">
+<div class="section-heading">
+<p class="section-kicker">
+
+Downloads and platforms
+</p>
+<h2 id="download-title">
+
+Choose the build that matches your computer
+</h2>
+<p>
+
+The Windows installer and both macOS DMGs bundle the same Android APK. The GitHub release also includes a standalone APK and SHA256 checksums.
+</p>
+</div>
+<div class="download-grid">
+<article>
+<p class="platform-tag">WINDOWS</p>
+<h3>Windows 10/11 installer</h3>
+<p><code>novmic-Lite-Setup-v3.0.0.exe</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">Open release</a>
+</article>
+<article>
+<p class="platform-tag">APPLE SILICON</p>
+<h3>macOS Apple Silicon</h3>
+<p><code>novmic-Lite-macOS-arm64-v3.0.0.dmg</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">Open release</a>
+</article>
+<article>
+<p class="platform-tag">INTEL MAC</p>
+<h3>macOS Intel</h3>
+<p><code>novmic-Lite-macOS-x86_64-v3.0.0.dmg</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">Open release</a>
+</article>
+<article>
+<p class="platform-tag">ANDROID</p>
+<h3>Android 6 and later</h3>
+<p><code>novmic-Lite-android-v3.0.0.apk</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">Open release</a>
+</article>
+</div>
+<p class="signing-note">
+
+<strong>Signing:</strong> The Windows installer is not Authenticode-signed. macOS builds use ad-hoc signatures without Developer ID signing or notarization, so the system may require manual approval on first launch.
+</p>
+</section>
+<section aria-labelledby="faq-title" class="faq">
+<div class="section-heading compact">
+<p class="section-kicker">FAQ</p>
+<h2 id="faq-title">Common questions</h2>
+</div>
+<div class="faq-list">
+<details>
+<summary>The phone says connected, but no text appears</summary>
+<p>Focus a normal text field, turn off Auto-Enter, and try again. Elevated windows, password fields, secure desktops and some custom-drawn controls do not receive synthetic keystrokes.</p>
+</details>
+<details>
+<summary>What if scanning fails?</summary>
+<p>Make sure the phone can reach the computer on TCP 9757. In Android “More options,” import the pairing image or enter the address, port and 12-digit code shown by the computer.</p>
+</details>
+<details>
+<summary>Why does macOS require Accessibility permission?</summary>
+<p>Phone text is delivered as system keystrokes to the foreground app. macOS blocks that operation without Accessibility permission.</p>
+</details>
+<details>
+<summary>Is this OSI open-source software?</summary>
+<p>The source is publicly available under a custom license. Personal, non-commercial learning, modification and sharing are free. Commercial use requires prior written permission. The license is not an OSI-approved open-source license.</p>
+</details>
+</div>
+</section>
+</main>
+<footer class="site-footer">
+<div>
+<a class="brand small" href="https://github.com/starxxy/novmic-lite">
+<img alt="" height="28" src="assets/logo.png" width="28"/>
+<span>novmic Lite</span>
+</a>
+<p>
+
+© 2026 9hao.maker (GitHub @starxxy). Free for personal, non-commercial use. Commercial use requires written permission.
+</p>
+</div>
+<div class="footer-links">
+<a href="https://github.com/starxxy/novmic-lite">Source</a>
+<a href="https://github.com/starxxy/novmic-lite/blob/main/LICENSE.txt">License</a>
+<a href="https://github.com/starxxy/novmic-lite/releases">All releases</a>
+</div>
+</footer>
+</body>
+</html>

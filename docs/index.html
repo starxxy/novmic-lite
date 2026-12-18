@@ -1,373 +1,356 @@
-<!doctype html>
-<html lang="zh-CN" data-lang="zh-CN">
+<!DOCTYPE html>
+
+<html data-lang="zh-CN" lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b66e4">
-  <meta name="description" content="novmic Lite sends phone keyboard text to the current cursor on Windows and macOS over a trusted local network.">
-  <meta property="og:title" content="novmic Lite">
-  <meta property="og:description" content="Phone input to the current desktop cursor over a trusted LAN.">
-  <meta property="og:image" content="https://starxxy.github.io/novmic-lite/assets/guide/windows-main.png">
-  <title>novmic Lite · 操作指南</title>
-  <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
-</head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#0b66e4" name="theme-color"/>
+<meta content="novmic Lite 通过可信局域网把手机输入送到 Windows 或 macOS 当前光标。" name="description"/>
+<meta content="novmic Lite · 操作指南" property="og:title"/><meta content="zh_CN" property="og:locale"/>
+<meta content="可信局域网内，把手机输入送到 Windows 或 macOS 当前光标。" property="og:description"/>
+<meta content="https://starxxy.github.io/novmic-lite/assets/guide/windows-main.png" property="og:image"/>
+<title>novmic Lite · 操作指南</title>
+<link href="assets/logo.png" rel="icon" type="image/png"/>
+<link href="styles.css" rel="stylesheet"/>
+<script defer="" src="app.js"></script>
+<link href="https://starxxy.github.io/novmic-lite/" rel="canonical"/><link href="en.html" hreflang="en" rel="alternate"/></head>
 <body>
-  <a class="skip-link" href="#main">
-    <span class="zh">跳到正文</span>
-    <span class="en">Skip to content</span>
-  </a>
+<a class="skip-link" href="#main">
+跳到正文
 
-  <header class="site-header">
-    <a class="brand" href="https://github.com/starxxy/novmic-lite" aria-label="novmic Lite GitHub">
-      <img src="assets/logo.png" width="36" height="36" alt="">
-      <span>novmic Lite</span>
-    </a>
-    <nav class="site-nav" aria-label="Primary navigation">
-      <a href="#guide"><span class="zh">操作指南</span><span class="en">Guide</span></a>
-      <a href="#security"><span class="zh">使用边界</span><span class="en">Safety</span></a>
-      <a href="#download"><span class="zh">下载</span><span class="en">Download</span></a>
-    </nav>
-    <div class="language-switch" role="group" aria-label="Language">
-      <button type="button" data-set-lang="zh-CN" aria-pressed="true">中</button>
-      <span aria-hidden="true">/</span>
-      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
-    </div>
-  </header>
+</a>
+<header class="site-header">
+<a aria-label="novmic Lite GitHub" class="brand" href="https://github.com/starxxy/novmic-lite">
+<img alt="" height="36" src="assets/logo.png" width="36"/>
+<span>novmic Lite</span>
+</a>
+<nav aria-label="主要导航" class="site-nav">
+<a href="#guide">操作指南</a>
+<a href="#security">使用边界</a>
+<a href="#download">下载</a>
+</nav>
+<div aria-label="语言" class="language-switch" role="group"><a aria-current="page" class="is-active" href="./">中</a><span aria-hidden="true">/</span><a href="en.html" hreflang="en" lang="en">EN</a></div>
+</header>
+<main id="main">
+<section aria-labelledby="hero-title" class="hero">
+<div class="hero-copy">
+<p class="hero-kicker">
+可信局域网 · 不经过云端
 
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="hero-kicker">
-          <span class="zh">可信局域网 · 不经过云端</span>
-          <span class="en">Trusted LAN · No cloud relay</span>
-        </p>
-        <h1 id="hero-title">
-          <span class="zh">手机输入，<br>落到电脑光标。</span>
-          <span class="en">Type on your phone.<br>Land at the cursor.</span>
-        </h1>
-        <p class="hero-lede">
-          <span class="zh">在手机上使用熟悉的输入法和语音识别，把文字直接送入 Windows 或 macOS 当前输入框。电脑端由 Rust 构建，原生界面，无需账号。</span>
-          <span class="en">Use your phone keyboard or voice input and send text straight to the active field on Windows or macOS. The desktop clients are built in Rust with native interfaces and no account requirement.</span>
-        </p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="https://github.com/starxxy/novmic-lite/releases/latest">
-            <span class="zh">下载 3.0.0</span>
-            <span class="en">Download 3.0.0</span>
-          </a>
-          <a class="button button-secondary" href="#guide">
-            <span class="zh">查看操作指南</span>
-            <span class="en">Read the guide</span>
-          </a>
-        </div>
-        <ul class="platform-list" aria-label="Supported platforms">
-          <li>Windows 10/11<small>x64</small></li>
-          <li>macOS 13+<small>arm64 · x86_64</small></li>
-          <li>Android 6+<small>arm64 · x86_64</small></li>
-        </ul>
-      </div>
+</p>
+<h1 id="hero-title">
+手机输入，<br/>落到电脑光标。
 
-      <div class="hero-visual">
-        <div class="signal-line" aria-hidden="true"></div>
-        <figure class="hero-window">
-          <img src="assets/guide/windows-main.png" alt="novmic Lite Windows 主窗口，标注了地址、下载、配对和连接状态">
-        </figure>
-        <div class="phone-card">
-          <div class="phone-status"><span></span><span class="zh">已连接</span><span class="en">Connected</span></div>
-          <p class="zh">你好，NovaMic</p>
-          <p class="en">Hello, NovaMic</p>
-          <div class="phone-actions" aria-hidden="true">
-            <span></span><span></span>
-          </div>
-        </div>
-        <p class="hero-caption">
-          <span class="zh">真实界面 · 实际端到端测试</span>
-          <span class="en">Real UI · Tested end to end</span>
-        </p>
-      </div>
-    </section>
+</h1>
+<p class="hero-lede">
+在手机上使用熟悉的输入法和语音识别，把文字直接送入 Windows 或 macOS 当前输入框。电脑端由 Rust 构建，原生界面，无需账号。
 
-    <section class="quick-start" aria-labelledby="quick-title">
-      <div class="section-heading compact">
-        <p class="section-kicker">
-          <span class="zh">三步开始</span>
-          <span class="en">Three steps</span>
-        </p>
-        <h2 id="quick-title">
-          <span class="zh">建立一条只属于当前局域网的输入通道</span>
-          <span class="en">Create a direct input path on your current local network</span>
-        </h2>
-      </div>
-      <ol class="steps-overview">
-        <li>
-          <span class="step-number">01</span>
-          <h3><span class="zh">让电脑就绪</span><span class="en">Ready the computer</span></h3>
-          <p><span class="zh">安装桌面端，确认手机能访问显示出的局域网地址和 TCP 9757。</span><span class="en">Install the desktop client and make sure your phone can reach the shown LAN address on TCP 9757.</span></p>
-        </li>
-        <li>
-          <span class="step-number">02</span>
-          <h3><span class="zh">扫码并配对</span><span class="en">Scan and pair</span></h3>
-          <p><span class="zh">在电脑点“配对手机”，在 Android 点“扫码连接”，核对设备名称和 12 位配对码。</span><span class="en">Choose “Pair phone” on the desktop, scan the code on Android, then check the device name and 12-digit code.</span></p>
-        </li>
-        <li>
-          <span class="step-number">03</span>
-          <h3><span class="zh">输入到光标</span><span class="en">Type to the cursor</span></h3>
-          <p><span class="zh">先点进电脑上的目标输入框，再在手机输入文字。电脑确认写入后，手机显示发送回执。</span><span class="en">Focus the target field on the computer, then type on the phone. The phone shows a receipt after the desktop confirms the input.</span></p>
-        </li>
-      </ol>
-    </section>
+</p>
+<div class="hero-actions">
+<a class="button button-primary" href="https://github.com/starxxy/novmic-lite/releases/latest">
+下载 3.0.0
 
-    <section class="guide" id="guide" aria-labelledby="guide-title">
-      <div class="section-heading">
-        <p class="section-kicker">
-          <span class="zh">图文操作指南</span>
-          <span class="en">Illustrated guide</span>
-        </p>
-        <h2 id="guide-title">
-          <span class="zh">照着编号操作</span>
-          <span class="en">Follow the numbered controls</span>
-        </h2>
-        <p>
-          <span class="zh">截图来自实际运行界面。蓝框和编号对应下方说明；局域网地址和设备标识已做模糊处理。</span>
-          <span class="en">The screenshots come from the running product. Blue frames and numbers match the notes below. LAN addresses and device identifiers have been blurred.</span>
-        </p>
-      </div>
+</a>
+<a class="button button-secondary" href="#guide">
+查看操作指南
 
-      <article class="guide-step" aria-labelledby="windows-step-title">
-        <div class="guide-copy">
-          <p class="step-index">01 · WINDOWS</p>
-          <h3 id="windows-step-title"><span class="zh">启动电脑端并准备配对</span><span class="en">Start the desktop client and prepare pairing</span></h3>
-          <p class="guide-intro">
-            <span class="zh">Windows 程序使用 Rust 与 Win32。启动后先确认本机地址，再选择安装手机端或进入配对。</span>
-            <span class="en">The Windows client uses Rust and Win32. Confirm the local address, then install the phone app or start pairing.</span>
-          </p>
-          <ol class="callouts">
-            <li><span class="callout-number">1</span><span class="zh"><strong>本机地址。</strong>手机与电脑需位于可互访的同一局域网。多网卡时切换为手机可达的地址。</span><span class="en"><strong>Local address.</strong> The phone and computer must be on reachable networks. Switch to another interface if the phone cannot reach the default one.</span></li>
-            <li><span class="callout-number">2</span><span class="zh"><strong>下载手机端。</strong>打开发往手机的下载页，取得随安装包提供的同一份 APK。</span><span class="en"><strong>Get the phone app.</strong> Open the download page shown by the client and get the same bundled APK.</span></li>
-            <li><span class="callout-number">3</span><span class="zh"><strong>配对手机。</strong>点击后显示二维码和 12 位配对码。</span><span class="en"><strong>Pair phone.</strong> Open the QR code and the 12-digit pairing code.</span></li>
-            <li><span class="callout-number">4</span><span class="zh"><strong>等待连接。</strong>状态变为已连接后，才从手机发送文字。</span><span class="en"><strong>Wait for connection.</strong> Start sending text only after the status changes to connected.</span></li>
-          </ol>
-        </div>
-        <figure class="guide-figure narrow">
-          <img src="assets/guide/windows-main.png" alt="Windows 主窗口的四步操作标注">
-          <figcaption>
-            <span class="zh">Windows 10/11 x64 主窗口</span>
-            <span class="en">Windows 10/11 x64 main window</span>
-          </figcaption>
-        </figure>
-      </article>
+</a>
+</div>
+<ul aria-label="支持平台" class="platform-list">
+<li>Windows 10/11<small>x64</small></li>
+<li>macOS 13+<small>arm64 · x86_64</small></li>
+<li>Android 6+<small>arm64 · x86_64</small></li>
+</ul>
+</div>
+<div class="hero-visual">
+<div aria-hidden="true" class="signal-line"></div>
+<figure class="hero-window">
+<img alt="novmic Lite Windows 主窗口，编号指向本机地址、下载手机端、配对手机和连接状态" src="assets/guide/windows-main.png"/>
+</figure>
+<div class="phone-card">
+<div class="phone-status"><span></span>已连接</div>
+你好，NovaMic
 
-      <article class="guide-step reverse" aria-labelledby="android-main-title">
-        <div class="guide-copy">
-          <p class="step-index">02 · ANDROID</p>
-          <h3 id="android-main-title"><span class="zh">连接电脑并发送文字</span><span class="en">Connect the computer and send text</span></h3>
-          <p class="guide-intro">
-            <span class="zh">手机端保留系统输入法与语音能力。配对记录保存在设备本地，重开应用会自动尝试重连。</span>
-            <span class="en">The Android app keeps your system keyboard and voice input. Pairing stays on the device and the app attempts to reconnect after a restart.</span>
-          </p>
-          <ol class="callouts">
-            <li><span class="callout-number">1</span><span class="zh"><strong>连接状态。</strong>显示“已连接”后才能发送。</span><span class="en"><strong>Connection state.</strong> Wait for “Connected” before sending.</span></li>
-            <li><span class="callout-number">2</span><span class="zh"><strong>当前电脑。</strong>长按或使用编辑入口可管理已配对设备。</span><span class="en"><strong>Current computer.</strong> Use the edit control to manage paired devices.</span></li>
-            <li><span class="callout-number">3</span><span class="zh"><strong>更多功能。</strong>重新连接、调整自动发送与自动回车、切换配对方式。</span><span class="en"><strong>More options.</strong> Reconnect, control auto-send and Enter behavior, or pair another way.</span></li>
-            <li><span class="callout-number">4</span><span class="zh"><strong>输入区。</strong>先点进电脑目标输入框，再在这里输入。默认停止输入后自动发送。</span><span class="en"><strong>Compose field.</strong> Focus the target field on the computer first. Auto-send is on by default.</span></li>
-            <li><span class="callout-number">5</span><span class="zh"><strong>删除。</strong>点按退一格，长按尝试全选并删除电脑当前输入。</span><span class="en"><strong>Delete.</strong> Tap for Backspace. Hold to select all and clear the active desktop field.</span></li>
-            <li><span class="callout-number">6</span><span class="zh"><strong>发送。</strong>电脑返回确认后完成发送。空草稿会发送一次回车。</span><span class="en"><strong>Send.</strong> Completes after the desktop confirms input. An empty draft sends one Enter.</span></li>
-          </ol>
-        </div>
-        <figure class="guide-figure phone">
-          <img src="assets/guide/android-main.png" alt="Android 主界面的六步操作标注">
-          <figcaption>
-            <span class="zh">Android 主界面</span>
-            <span class="en">Android main screen</span>
-          </figcaption>
-        </figure>
-      </article>
+<div aria-hidden="true" class="phone-actions">
+<span></span><span></span>
+</div>
+</div>
+<p class="hero-caption">
+真实界面 · 实际端到端测试
 
-      <article class="guide-step" aria-labelledby="android-options-title">
-        <div class="guide-copy">
-          <p class="step-index">03 · OPTIONS</p>
-          <h3 id="android-options-title"><span class="zh">按需要调整发送方式和配对入口</span><span class="en">Adjust delivery and pairing options</span></h3>
-          <p class="guide-intro">
-            <span class="zh">更多功能保留自动发送、自动回车和多种配对方式。在不确定时，先关闭自动回车，确认文字落到正确位置。</span>
-            <span class="en">More options contains auto-send, Enter behavior and alternative pairing methods. When in doubt, turn off auto-Enter until you confirm the text is landing in the right field.</span>
-          </p>
-          <ol class="callouts compact-grid">
-            <li><span class="callout-number">1</span><span class="zh"><strong>重新连接</strong>当前电脑。</span><span class="en"><strong>Reconnect</strong> to the current computer.</span></li>
-            <li><span class="callout-number">2</span><span class="zh"><strong>自动发送</strong>停止输入后立即发送。</span><span class="en"><strong>Auto-send</strong> sends after typing pauses.</span></li>
-            <li><span class="callout-number">3</span><span class="zh"><strong>自动回车</strong>电脑确认写入后再按回车。</span><span class="en"><strong>Auto-Enter</strong> presses Return after the desktop confirms input.</span></li>
-            <li><span class="callout-number">4</span><span class="zh"><strong>扫码连接。</strong></span><span class="en"><strong>Scan to pair.</strong></span></li>
-            <li><span class="callout-number">5</span><span class="zh"><strong>手动输入地址与配对码。</strong></span><span class="en"><strong>Enter the address and code manually.</strong></span></li>
-            <li><span class="callout-number">6</span><span class="zh"><strong>查看版本、许可和第三方声明。</strong></span><span class="en"><strong>View version, license and third-party notices.</strong></span></li>
-          </ol>
-        </div>
-        <figure class="guide-figure phone">
-          <img src="assets/guide/android-menu.png" alt="Android 更多功能菜单的六项标注">
-          <figcaption>
-            <span class="zh">更多功能</span>
-            <span class="en">More options</span>
-          </figcaption>
-        </figure>
-      </article>
+</p>
+</div>
+</section>
+<section aria-labelledby="quick-title" class="quick-start">
+<div class="section-heading compact">
+<p class="section-kicker">
+三步开始
 
-      <article class="guide-step reverse" aria-labelledby="macos-about-title">
-        <div class="guide-copy">
-          <p class="step-index">04 · MACOS</p>
-          <h3 id="macos-about-title"><span class="zh">选对架构并查看授权状态</span><span class="en">Choose the right build and review permissions</span></h3>
-          <p class="guide-intro">
-            <span class="zh">Apple Silicon 使用 arm64 包，Intel Mac 使用 x86_64 包。首次运行前，在“系统设置 → 隐私与安全性 → 辅助功能”中允许 novmic Lite 控制输入。</span>
-            <span class="en">Use the arm64 build on Apple Silicon and the x86_64 build on Intel. Before first use, allow novmic Lite under System Settings → Privacy &amp; Security → Accessibility.</span>
-          </p>
-          <ol class="callouts">
-            <li><span class="callout-number">1</span><span class="zh"><strong>确认架构。</strong>关于页面应与下载的 DMG 一致。</span><span class="en"><strong>Confirm the architecture.</strong> The About window should match the DMG you installed.</span></li>
-            <li><span class="callout-number">2</span><span class="zh"><strong>核对版权与使用边界。</strong>原创部分版权归 9hao.maker，仅限可信局域网，文字为明文传输。</span><span class="en"><strong>Review ownership and limits.</strong> Original work is © 9hao.maker. Use a trusted LAN only. Text is sent as plaintext.</span></li>
-            <li><span class="callout-number">3</span><span class="zh"><strong>查看许可。</strong>使用许可与第三方声明随应用提供。</span><span class="en"><strong>Review licenses.</strong> The product license and third-party notices ship with the app.</span></li>
-          </ol>
-        </div>
-        <figure class="guide-figure">
-          <img src="assets/guide/macos-about.png" alt="macOS 关于窗口的架构、版权和许可标注">
-          <figcaption>
-            <span class="zh">macOS 关于窗口 · arm64</span>
-            <span class="en">macOS About window · arm64</span>
-          </figcaption>
-        </figure>
-      </article>
+</p>
+<h2 id="quick-title">
+建立一条只属于当前局域网的输入通道
 
-      <article class="guide-step" aria-labelledby="result-title">
-        <div class="guide-copy">
-          <p class="step-index">05 · RESULT</p>
-          <h3 id="result-title"><span class="zh">检查目标窗口和实际文字</span><span class="en">Check the target window and delivered text</span></h3>
-          <p class="guide-intro">
-            <span class="zh">发送前把光标留在目标输入框。密码框、安全桌面、管理员窗口、部分游戏与特殊控件会拒绝输入。回执表示系统已接收按键，仍应核对实际结果。</span>
-            <span class="en">Leave the cursor in the intended field before sending. Password fields, secure desktops, elevated windows, some games and custom controls may reject input. A receipt means the system accepted the keystrokes, so still verify the visible result.</span>
-          </p>
-          <ol class="callouts">
-            <li><span class="callout-number">1</span><span class="zh"><strong>目标应用。</strong>确认前台窗口和标题正确。</span><span class="en"><strong>Target app.</strong> Confirm the foreground window and title.</span></li>
-            <li><span class="callout-number">2</span><span class="zh"><strong>实际写入。</strong>核对文字和换行，再执行下一条操作。</span><span class="en"><strong>Delivered text.</strong> Verify the text and line breaks before continuing.</span></li>
-          </ol>
-        </div>
-        <figure class="guide-figure result-figure">
-          <img src="assets/guide/macos-input.png" alt="macOS TextEdit 接收手机输入的实际结果">
-          <figcaption>
-            <span class="zh">Android → macOS 实际端到端输入结果</span>
-            <span class="en">Actual Android → macOS end-to-end result</span>
-          </figcaption>
-        </figure>
-      </article>
-    </section>
+</h2>
+</div>
+<ol class="steps-overview">
+<li>
+<span class="step-number">01</span>
+<h3>让电脑就绪</h3>
+<p>安装桌面端，确认手机能访问显示出的局域网地址和 TCP 9757。</p>
+</li>
+<li>
+<span class="step-number">02</span>
+<h3>扫码并配对</h3>
+<p>在电脑点“配对手机”，在 Android 点“扫码连接”，核对设备名称和 12 位配对码。</p>
+</li>
+<li>
+<span class="step-number">03</span>
+<h3>输入到光标</h3>
+<p>先点进电脑上的目标输入框，再在手机输入文字。电脑确认写入后，手机显示发送回执。</p>
+</li>
+</ol>
+</section>
+<section aria-labelledby="guide-title" class="guide" id="guide">
+<div class="section-heading">
+<p class="section-kicker">
+图文操作指南
 
-    <section class="security" id="security" aria-labelledby="security-title">
-      <div class="security-copy">
-        <p class="section-kicker">
-          <span class="zh">使用边界</span>
-          <span class="en">Operating limits</span>
-        </p>
-        <h2 id="security-title">
-          <span class="zh">为可信局域网设计，不是互联网远程输入工具</span>
-          <span class="en">Built for a trusted LAN, not public-internet remote typing</span>
-        </h2>
-        <p>
-          <span class="zh">配对会进行双向身份验证。文字正文、配对页面和 APK 下载通过局域网明文传输。不要把端口暴露到公网，不要公开配对码，也不要发送密码、密钥或验证码。</span>
-          <span class="en">Pairing performs mutual authentication. Text bodies, pairing pages and APK downloads travel as plaintext over the LAN. Do not expose the port to the internet, publish pairing codes, or send passwords, keys or one-time codes.</span>
-        </p>
-      </div>
-      <ul class="security-facts">
-        <li><strong>TCP 9757</strong><span class="zh">桌面端监听端口</span><span class="en">Desktop listening port</span></li>
-        <li><strong>12 位</strong><span class="zh">一次性核对配对码</span><span class="en">Pairing code to compare</span></li>
-        <li><strong>Rust</strong><span class="zh">Windows 与 macOS 共用通信核心</span><span class="en">Shared desktop transport core</span></li>
-        <li><strong>Local</strong><span class="zh">无需云端账号</span><span class="en">No cloud account required</span></li>
-      </ul>
-    </section>
+</p>
+<h2 id="guide-title">
+照着编号操作
 
-    <section class="download" id="download" aria-labelledby="download-title">
-      <div class="section-heading">
-        <p class="section-kicker">
-          <span class="zh">下载与平台</span>
-          <span class="en">Downloads and platforms</span>
-        </p>
-        <h2 id="download-title">
-          <span class="zh">选择与电脑匹配的安装包</span>
-          <span class="en">Choose the build that matches your computer</span>
-        </h2>
-        <p>
-          <span class="zh">Windows 安装器与两个 macOS DMG 都携带同一份 Android APK。GitHub Release 同时提供独立 APK 与 SHA256 清单。</span>
-          <span class="en">The Windows installer and both macOS DMGs bundle the same Android APK. The GitHub release also includes a standalone APK and SHA256 checksums.</span>
-        </p>
-      </div>
-      <div class="download-grid">
-        <article>
-          <p class="platform-tag">WINDOWS</p>
-          <h3><span class="zh">Windows 10/11 安装版</span><span class="en">Windows 10/11 installer</span></h3>
-          <p><code>novmic-Lite-Setup-v3.0.0.exe</code></p>
-          <a href="https://github.com/starxxy/novmic-lite/releases/latest"><span class="zh">打开 Release</span><span class="en">Open release</span></a>
-        </article>
-        <article>
-          <p class="platform-tag">APPLE SILICON</p>
-          <h3><span class="zh">macOS Apple Silicon</span><span class="en">macOS Apple Silicon</span></h3>
-          <p><code>novmic-Lite-macOS-arm64-v3.0.0.dmg</code></p>
-          <a href="https://github.com/starxxy/novmic-lite/releases/latest"><span class="zh">打开 Release</span><span class="en">Open release</span></a>
-        </article>
-        <article>
-          <p class="platform-tag">INTEL MAC</p>
-          <h3><span class="zh">macOS Intel</span><span class="en">macOS Intel</span></h3>
-          <p><code>novmic-Lite-macOS-x86_64-v3.0.0.dmg</code></p>
-          <a href="https://github.com/starxxy/novmic-lite/releases/latest"><span class="zh">打开 Release</span><span class="en">Open release</span></a>
-        </article>
-        <article>
-          <p class="platform-tag">ANDROID</p>
-          <h3><span class="zh">Android 6 及以上</span><span class="en">Android 6 and later</span></h3>
-          <p><code>novmic-Lite-android-v3.0.0.apk</code></p>
-          <a href="https://github.com/starxxy/novmic-lite/releases/latest"><span class="zh">打开 Release</span><span class="en">Open release</span></a>
-        </article>
-      </div>
-      <p class="signing-note">
-        <span class="zh"><strong>签名说明：</strong>Windows 安装包未做 Authenticode 签名。macOS 使用 ad-hoc 签名，未使用 Developer ID，也未公证。首次打开时系统可能要求你手动允许。</span>
-        <span class="en"><strong>Signing:</strong> The Windows installer is not Authenticode-signed. macOS builds use ad-hoc signatures without Developer ID signing or notarization, so the system may require manual approval on first launch.</span>
-      </p>
-    </section>
+</h2>
+<p>
+截图来自实际运行界面。蓝框和编号对应下方说明；局域网地址和设备标识已做模糊处理。
 
-    <section class="faq" aria-labelledby="faq-title">
-      <div class="section-heading compact">
-        <p class="section-kicker">FAQ</p>
-        <h2 id="faq-title"><span class="zh">常见问题</span><span class="en">Common questions</span></h2>
-      </div>
-      <div class="faq-list">
-        <details>
-          <summary><span class="zh">手机显示已连接，但电脑没有文字</span><span class="en">The phone says connected, but no text appears</span></summary>
-          <p><span class="zh">先点进普通文本框，关闭自动回车后再发送一次。管理员窗口、密码框、安全桌面和部分自绘控件不会接收模拟按键。</span><span class="en">Focus a normal text field, turn off Auto-Enter, and try again. Elevated windows, password fields, secure desktops and some custom-drawn controls do not receive synthetic keystrokes.</span></p>
-        </details>
-        <details>
-          <summary><span class="zh">扫码失败怎么办</span><span class="en">What if scanning fails?</span></summary>
-          <p><span class="zh">确认手机与电脑互访 TCP 9757。可在 Android“更多功能”中选择相册识别，或手动输入电脑当前显示的地址、端口和 12 位配对码。</span><span class="en">Make sure the phone can reach the computer on TCP 9757. In Android “More options,” import the pairing image or enter the address, port and 12-digit code shown by the computer.</span></p>
-        </details>
-        <details>
-          <summary><span class="zh">macOS 为什么需要在辅助功能中授权</span><span class="en">Why does macOS require Accessibility permission?</span></summary>
-          <p><span class="zh">手机文字最终要作为系统按键投送到前台应用。没有辅助功能权限，macOS 会阻止这类输入。</span><span class="en">Phone text is delivered as system keystrokes to the foreground app. macOS blocks that operation without Accessibility permission.</span></p>
-        </details>
-        <details>
-          <summary><span class="zh">这是 OSI 开源软件吗</span><span class="en">Is this OSI open-source software?</span></summary>
-          <p><span class="zh">源码公开，但使用自定义许可。个人非商业使用可免费学习、修改和分享；商业使用须事先取得书面授权。许可不是 OSI 认可的标准开源协议。</span><span class="en">The source is publicly available under a custom license. Personal, non-commercial learning, modification and sharing are free. Commercial use requires prior written permission. The license is not an OSI-approved open-source license.</span></p>
-        </details>
-      </div>
-    </section>
-  </main>
+</p>
+</div>
+<article aria-labelledby="windows-step-title" class="guide-step">
+<div class="guide-copy">
+<p class="step-index">01 · WINDOWS</p>
+<h3 id="windows-step-title">启动电脑端并准备配对</h3>
+<p class="guide-intro">
+Windows 程序使用 Rust 与 Win32。启动后先确认本机地址，再选择安装手机端或进入配对。
 
-  <footer class="site-footer">
-    <div>
-      <a class="brand small" href="https://github.com/starxxy/novmic-lite">
-        <img src="assets/logo.png" width="28" height="28" alt="">
-        <span>novmic Lite</span>
-      </a>
-      <p>
-        <span class="zh">© 2026 9hao.maker（GitHub @starxxy）。个人非商业免费，商业使用须取得书面授权。</span>
-        <span class="en">© 2026 9hao.maker (GitHub @starxxy). Free for personal, non-commercial use. Commercial use requires written permission.</span>
-      </p>
-    </div>
-    <div class="footer-links">
-      <a href="https://github.com/starxxy/novmic-lite"><span class="zh">源码</span><span class="en">Source</span></a>
-      <a href="https://github.com/starxxy/novmic-lite/blob/main/LICENSE.txt"><span class="zh">许可</span><span class="en">License</span></a>
-      <a href="https://github.com/starxxy/novmic-lite/releases"><span class="zh">全部版本</span><span class="en">All releases</span></a>
-    </div>
-  </footer>
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>本机地址。</strong>手机与电脑需位于可互访的同一局域网。多网卡时切换为手机可达的地址。</li>
+<li><span class="callout-number">2</span><strong>下载手机端。</strong>打开发往手机的下载页，取得随安装包提供的同一份 APK。</li>
+<li><span class="callout-number">3</span><strong>配对手机。</strong>点击后显示二维码和 12 位配对码。</li>
+<li><span class="callout-number">4</span><strong>等待连接。</strong>状态变为已连接后，才从手机发送文字。</li>
+</ol>
+</div>
+<figure class="guide-figure narrow">
+<img alt="novmic Lite Windows 主窗口，编号指向本机地址、下载手机端、配对手机和连接状态" src="assets/guide/windows-main.png"/>
+<figcaption>
+Windows 10/11 x64 主窗口
+
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="android-main-title" class="guide-step reverse">
+<div class="guide-copy">
+<p class="step-index">02 · ANDROID</p>
+<h3 id="android-main-title">连接电脑并发送文字</h3>
+<p class="guide-intro">
+手机端保留系统输入法与语音能力。配对记录保存在设备本地，重开应用会自动尝试重连。
+
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>连接状态。</strong>显示“已连接”后才能发送。</li>
+<li><span class="callout-number">2</span><strong>当前电脑。</strong>长按或使用编辑入口可管理已配对设备。</li>
+<li><span class="callout-number">3</span><strong>更多功能。</strong>重新连接、调整自动发送与自动回车、切换配对方式。</li>
+<li><span class="callout-number">4</span><strong>输入区。</strong>先点进电脑目标输入框，再在这里输入。默认停止输入后自动发送。</li>
+<li><span class="callout-number">5</span><strong>删除。</strong>点按退一格，长按尝试全选并删除电脑当前输入。</li>
+<li><span class="callout-number">6</span><strong>发送。</strong>电脑返回确认后完成发送。空草稿会发送一次回车。</li>
+</ol>
+</div>
+<figure class="guide-figure phone">
+<img alt="Android 主界面，编号指向连接状态、当前电脑、更多功能、输入区、删除和发送" src="assets/guide/android-main.png"/>
+<figcaption>
+Android 主界面
+
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="android-options-title" class="guide-step">
+<div class="guide-copy">
+<p class="step-index">03 · OPTIONS</p>
+<h3 id="android-options-title">按需要调整发送方式和配对入口</h3>
+<p class="guide-intro">
+更多功能保留自动发送、自动回车和多种配对方式。在不确定时，先关闭自动回车，确认文字落到正确位置。
+
+</p>
+<ol class="callouts compact-grid">
+<li><span class="callout-number">1</span><strong>重新连接</strong>当前电脑。</li>
+<li><span class="callout-number">2</span><strong>自动发送</strong>停止输入后立即发送。</li>
+<li><span class="callout-number">3</span><strong>自动回车</strong>电脑确认写入后再按回车。</li>
+<li><span class="callout-number">4</span><strong>扫码连接。</strong></li>
+<li><span class="callout-number">5</span><strong>手动输入地址与配对码。</strong></li>
+<li><span class="callout-number">6</span><strong>查看版本、许可和第三方声明。</strong></li>
+</ol>
+</div>
+<figure class="guide-figure phone">
+<img alt="Android 更多功能菜单，编号指向前六项设置与配对入口" src="assets/guide/android-menu.png"/>
+<figcaption>
+更多功能
+
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="macos-about-title" class="guide-step reverse">
+<div class="guide-copy">
+<p class="step-index">04 · MACOS</p>
+<h3 id="macos-about-title">选对架构并查看授权状态</h3>
+<p class="guide-intro">
+Apple Silicon 使用 arm64 包，Intel Mac 使用 x86_64 包。首次运行前，在“系统设置 → 隐私与安全性 → 辅助功能”中允许 novmic Lite 控制输入。
+
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>确认架构。</strong>关于页面应与下载的 DMG 一致。</li>
+<li><span class="callout-number">2</span><strong>核对版权与使用边界。</strong>原创部分版权归 9hao.maker，仅限可信局域网，文字为明文传输。</li>
+<li><span class="callout-number">3</span><strong>查看许可。</strong>使用许可与第三方声明随应用提供。</li>
+</ol>
+</div>
+<figure class="guide-figure">
+<img alt="macOS 关于窗口，编号指向架构、版权许可说明和法律声明按钮" src="assets/guide/macos-about.png"/>
+<figcaption>
+macOS 关于窗口 · arm64
+
+</figcaption>
+</figure>
+</article>
+<article aria-labelledby="result-title" class="guide-step">
+<div class="guide-copy">
+<p class="step-index">05 · RESULT</p>
+<h3 id="result-title">检查目标窗口和实际文字</h3>
+<p class="guide-intro">
+发送前把光标留在目标输入框。密码框、安全桌面、管理员窗口、部分游戏与特殊控件会拒绝输入。回执表示系统已接收按键，仍应核对实际结果。
+
+</p>
+<ol class="callouts">
+<li><span class="callout-number">1</span><strong>目标应用。</strong>确认前台窗口和标题正确。</li>
+<li><span class="callout-number">2</span><strong>实际写入。</strong>核对文字和换行，再执行下一条操作。</li>
+</ol>
+</div>
+<figure class="guide-figure result-figure">
+<img alt="macOS TextEdit 接收手机输入，编号指向目标窗口和实际写入文字" src="assets/guide/macos-input.png"/>
+<figcaption>
+Android → macOS 实际端到端输入结果
+
+</figcaption>
+</figure>
+</article>
+</section>
+<section aria-labelledby="security-title" class="security" id="security">
+<div class="security-copy">
+<p class="section-kicker">
+使用边界
+
+</p>
+<h2 id="security-title">
+为可信局域网设计，不是互联网远程输入工具
+
+</h2>
+<p>
+配对会进行双向身份验证。文字正文、配对页面和 APK 下载通过局域网明文传输。不要把端口暴露到公网，不要公开配对码，也不要发送密码、密钥或验证码。
+
+</p>
+</div>
+<ul class="security-facts">
+<li><strong>TCP 9757</strong>桌面端监听端口</li>
+<li><strong>12 位</strong>一次性核对配对码</li>
+<li><strong>Rust</strong>Windows 与 macOS 共用通信核心</li>
+<li><strong>Local</strong>无需云端账号</li>
+</ul>
+</section>
+<section aria-labelledby="download-title" class="download" id="download">
+<div class="section-heading">
+<p class="section-kicker">
+下载与平台
+
+</p>
+<h2 id="download-title">
+选择与电脑匹配的安装包
+
+</h2>
+<p>
+Windows 安装器与两个 macOS DMG 都携带同一份 Android APK。GitHub Release 同时提供独立 APK 与 SHA256 清单。
+
+</p>
+</div>
+<div class="download-grid">
+<article>
+<p class="platform-tag">WINDOWS</p>
+<h3>Windows 10/11 安装版</h3>
+<p><code>novmic-Lite-Setup-v3.0.0.exe</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">打开 Release</a>
+</article>
+<article>
+<p class="platform-tag">APPLE SILICON</p>
+<h3>macOS Apple Silicon</h3>
+<p><code>novmic-Lite-macOS-arm64-v3.0.0.dmg</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">打开 Release</a>
+</article>
+<article>
+<p class="platform-tag">INTEL MAC</p>
+<h3>macOS Intel</h3>
+<p><code>novmic-Lite-macOS-x86_64-v3.0.0.dmg</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">打开 Release</a>
+</article>
+<article>
+<p class="platform-tag">ANDROID</p>
+<h3>Android 6 及以上</h3>
+<p><code>novmic-Lite-android-v3.0.0.apk</code></p>
+<a href="https://github.com/starxxy/novmic-lite/releases/latest">打开 Release</a>
+</article>
+</div>
+<p class="signing-note">
+<strong>签名说明：</strong>Windows 安装包未做 Authenticode 签名。macOS 使用 ad-hoc 签名，未使用 Developer ID，也未公证。首次打开时系统可能要求你手动允许。
+
+</p>
+</section>
+<section aria-labelledby="faq-title" class="faq">
+<div class="section-heading compact">
+<p class="section-kicker">FAQ</p>
+<h2 id="faq-title">常见问题</h2>
+</div>
+<div class="faq-list">
+<details>
+<summary>手机显示已连接，但电脑没有文字</summary>
+<p>先点进普通文本框，关闭自动回车后再发送一次。管理员窗口、密码框、安全桌面和部分自绘控件不会接收模拟按键。</p>
+</details>
+<details>
+<summary>扫码失败怎么办</summary>
+<p>确认手机与电脑互访 TCP 9757。可在 Android“更多功能”中选择相册识别，或手动输入电脑当前显示的地址、端口和 12 位配对码。</p>
+</details>
+<details>
+<summary>macOS 为什么需要在辅助功能中授权</summary>
+<p>手机文字最终要作为系统按键投送到前台应用。没有辅助功能权限，macOS 会阻止这类输入。</p>
+</details>
+<details>
+<summary>这是 OSI 开源软件吗</summary>
+<p>源码公开，但使用自定义许可。个人非商业使用可免费学习、修改和分享；商业使用须事先取得书面授权。许可不是 OSI 认可的标准开源协议。</p>
+</details>
+</div>
+</section>
+</main>
+<footer class="site-footer">
+<div>
+<a class="brand small" href="https://github.com/starxxy/novmic-lite">
+<img alt="" height="28" src="assets/logo.png" width="28"/>
+<span>novmic Lite</span>
+</a>
+<p>
+© 2026 9hao.maker（GitHub @starxxy）。个人非商业免费，商业使用须取得书面授权。
+
+</p>
+</div>
+<div class="footer-links">
+<a href="https://github.com/starxxy/novmic-lite">源码</a>
+<a href="https://github.com/starxxy/novmic-lite/blob/main/LICENSE.txt">许可</a>
+<a href="https://github.com/starxxy/novmic-lite/releases">全部版本</a>
+</div>
+</footer>
 </body>
 </html>
