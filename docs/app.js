@@ -48,6 +48,6 @@
 
   const initialLang = normalizeLang(queryLang)
     || normalizeLang(storedLang)
-    || ((navigator.language || "").toLowerCase().startsWith("en") ? "en" : "zh-CN");
+    || "zh-CN";
   setLanguage(initialLang, { persist: false, updateUrl: Boolean(queryLang) });
 })();
