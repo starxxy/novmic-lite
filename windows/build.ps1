@@ -6,7 +6,7 @@ $apkPath = (Resolve-Path -LiteralPath $Apk).Path
 $signer = apksigner verify --print-certs $apkPath
 if ($LASTEXITCODE -or $signer -notcontains 'Signer #1 certificate SHA-256 digest: f832788a81b01c376b939b090be610cae2814e0eb861083abb015531c921770a') {throw 'Expected original novmic Lite signing certificate'}
 $manifest = aapt2 dump badging $apkPath
-if ($LASTEXITCODE -or !($manifest -match "^package: name='com.novamic.lite' versionCode='30002' versionName='3.0.2'") -or $manifest -notcontains "native-code: 'arm64-v8a' 'x86_64'") {throw 'Unexpected Android build'}
+if ($LASTEXITCODE -or !($manifest -match "^package: name='com.novamic.lite' versionCode='30003' versionName='3.0.3'") -or $manifest -notcontains "native-code: 'arm64-v8a' 'x86_64'") {throw 'Unexpected Android build'}
 Push-Location $PSScriptRoot
 try {
     cargo build --release --locked
@@ -28,13 +28,13 @@ try {
     [void]$notices.AppendLine([IO.File]::ReadAllText((Resolve-Path '..\tools\InnoSetup-LICENSE.txt')))
     $out = 'target\NovmicLite'
     New-Item -ItemType Directory -Force $out | Out-Null
-    $names = @('NovmicLite.exe','LICENSE.txt','README.md','THIRD-PARTY.txt','novmic-Lite-android-v3.0.2.apk')
+    $names = @('NovmicLite.exe','LICENSE.txt','README.md','THIRD-PARTY.txt','novmic-Lite-android-v3.0.3.apk')
     foreach ($item in Get-ChildItem $out -Force) {
         if ($item.Name -notin $names -or $item.PSIsContainer -or $item.LinkType) { throw 'Unexpected staging entry' }
     }
     $notices.ToString() | Set-Content "$out\THIRD-PARTY.txt" -Encoding utf8
     Copy-Item ..\LICENSE.txt, ..\README.md, target\release\NovmicLite.exe $out
-    Copy-Item -LiteralPath $apkPath -Destination "$out\novmic-Lite-android-v3.0.2.apk"
+    Copy-Item -LiteralPath $apkPath -Destination "$out\novmic-Lite-android-v3.0.3.apk"
     if ((Get-FileHash "$out\LICENSE.txt").Hash -ne (Get-FileHash '..\mobile\assets\LICENSE.txt').Hash) {throw 'License mismatch'}
     Get-Content ..\LICENSE.txt -Encoding utf8 -Raw | Set-Content target\LicenseSetup.txt -Encoding utf8BOM
     Get-Content Lite.iss -Encoding utf8 -Raw | Set-Content target\setup.iss -Encoding utf8BOM
@@ -42,6 +42,6 @@ try {
     if (!(Test-Path $compiler)) { $compiler = (Get-Command ISCC.exe).Source }
     & $compiler /Q "/DProjectRoot=$PSScriptRoot" target\setup.iss
     if ($LASTEXITCODE) { throw 'Installer build failed' }
-    Compress-Archive -Path $out -DestinationPath 'target\novmic-Lite-windows-x64-v3.0.2.zip' -Force
+    Compress-Archive -Path $out -DestinationPath 'target\novmic-Lite-windows-x64-v3.0.3.zip' -Force
 } finally { Pop-Location }
 

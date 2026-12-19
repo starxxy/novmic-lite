@@ -49,12 +49,12 @@ Windows 安装器和两个 macOS DMG 都携带同一份正式 Android APK。GitH
 
 打开 [GitHub Release](https://github.com/starxxy/novmic-lite/releases/latest) 下载：
 
-- `novmic-Lite-Setup-v3.0.2.exe`
-- `novmic-Lite-windows-x64-v3.0.2.zip`
-- `novmic-Lite-macOS-arm64-v3.0.2.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.2.dmg`
-- `novmic-Lite-android-v3.0.2.apk`
-- `SHA256SUMS-github-v3.0.2.txt`
+- `novmic-Lite-Setup-v3.0.3.exe`
+- `novmic-Lite-windows-x64-v3.0.3.zip`
+- `novmic-Lite-macOS-arm64-v3.0.3.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.3.dmg`
+- `novmic-Lite-android-v3.0.3.apk`
+- `SHA256SUMS-github-v3.0.3.txt`
 
 ## 测试范围
 

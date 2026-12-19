@@ -144,7 +144,7 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     heading.stringValue=pairing?@"用 novmic Lite 扫码连接":@"用手机浏览器扫码下载";
     qr.bits=s[@"bits"]; qr.modules=[s[@"width"] unsignedIntegerValue]; [qr setNeedsDisplay:YES];
     shareText=pairing?s[@"pin"]:s[@"url"];
-    detail.stringValue=qr.bits?(pairing?[@"配对码  " stringByAppendingString:shareText]:@"Android · 3.0.2"):@"当前没有可用地址";
+    detail.stringValue=qr.bits?(pairing?[@"配对码  " stringByAppendingString:shareText]:@"Android · 3.0.3"):@"当前没有可用地址";
     caption.stringValue=s[@"address"] ?: @"检查局域网连接后重试";
     copyLink.title=pairing?@"复制配对码":@"复制下载链接"; copyLink.enabled=shareText!=nil;
 }
@@ -177,7 +177,7 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     NSWindow *w=window(@"关于 novmic Lite",400,250); NSView *v=w.contentView;
     NSImageView *logo=[NSImageView imageViewWithImage:NSApp.applicationIconImage];
     logo.frame=NSMakeRect(22,178,48,48); [v addSubview:logo];
-    label(v,NSMakeRect(84,200,290,24),@"novmic Lite  3.0.2",17,NSFontWeightSemibold);
+    label(v,NSMakeRect(84,200,290,24),@"novmic Lite  3.0.3",17,NSFontWeightSemibold);
     label(v,NSMakeRect(84,178,290,20),architecture,12,NSFontWeightRegular).textColor=NSColor.secondaryLabelColor;
     paragraph(v,NSMakeRect(22,70,356,92),@"© 2026 9hao.maker（GitHub @starxxy）\n个人非商业免费，商用须取得书面授权。\n仅限可信局域网，文字为明文传输。",13);
     button(v,NSMakeRect(22,20,108,32),@"使用许可",self,@selector(openLicense:));
