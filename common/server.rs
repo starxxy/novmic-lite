@@ -1,5 +1,8 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
-use crate::input::Delivery;
+use crate::{
+    input::Delivery,
+    network::{self, NetworkAddress},
+};
 use axum::{
     Router,
     extract::{
@@ -26,7 +29,7 @@ use tokio::{
     net::TcpListener,
     time::{sleep, timeout},
 };
-pub const APK: &str = "novmic-Lite-android-v3.0.0.apk";
+pub const APK: &str = "novmic-Lite-android-v3.0.1.apk";
 pub const PORT: u16 = 9757;
 #[derive(Default)]
 pub struct Hub {
@@ -35,6 +38,7 @@ pub struct Hub {
     pub pin: String,
     pub name: String,
     pub ips: Mutex<Vec<Ipv4Addr>>,
+    pub networks: Mutex<Vec<NetworkAddress>>,
     pub online: AtomicUsize,
     delivery: Mutex<Delivery>,
 }
@@ -143,7 +147,7 @@ async fn download(
                 ("content-type", "application/vnd.android.package-archive"),
                 (
                     "content-disposition",
-                    "attachment; filename=\"novmic-Lite-android-v3.0.0.apk\"",
+                    "attachment; filename=\"novmic-Lite-android-v3.0.1.apk\"",
                 ),
                 ("cache-control", "no-store"),
                 ("x-content-type-options", "nosniff"),
@@ -161,15 +165,8 @@ pub async fn serve(h: Arc<Hub>) {
         .with_state(h.clone());
     let mut tasks = HashMap::<Ipv4Addr, tokio::task::JoinHandle<()>>::new();
     loop {
-        let mut ips = Vec::new();
-        for a in if_addrs::get_if_addrs().unwrap_or_default() {
-            if let std::net::IpAddr::V4(ip) = a.ip()
-                && ip.is_private()
-                && !ips.contains(&ip)
-            {
-                ips.push(ip);
-            }
-        }
+        let mut networks = network::list();
+        let mut ips: Vec<_> = networks.iter().map(|network| network.ip).collect();
         tasks.retain(|ip, t| {
             if !ips.contains(ip) {
                 t.abort();
@@ -191,6 +188,8 @@ pub async fn serve(h: Arc<Hub>) {
             }
         }
         ips.retain(|ip| tasks.contains_key(ip));
+        networks.retain(|network| ips.contains(&network.ip));
+        *h.networks.lock().unwrap() = networks;
         *h.ips.lock().unwrap() = ips;
         sleep(Duration::from_secs(2)).await;
     }

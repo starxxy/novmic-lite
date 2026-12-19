@@ -1,6 +1,6 @@
 name: novmic_lite
 description: novmic Lite 局域网输入助手
-version: 3.0.0+30000
+version: 3.0.1+30001
 publish_to: none
 environment:
   sdk: ^3.5.4

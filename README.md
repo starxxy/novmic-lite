@@ -24,6 +24,8 @@
 
 novmic Lite 让手机继续使用熟悉的系统输入法和语音识别，并把文字直接送到 Windows 或 macOS 当前光标。电脑端使用 Rust 构建，Windows 为原生 Win32 界面，macOS 为原生 AppKit 界面。无需云端账号、Python、PyQt5、Flutter 桌面壳或 WebView2。
 
+Windows 默认优先使用真实网卡上的 `192.168.*` 地址，其次使用真实网卡上的 `10.*` 地址；EasyTier、Hyper-V、VPN 等虚拟网卡排在其后。点击“选择网卡”可指定具体网卡，选择会在下次启动时恢复。
+
 ## 支持平台
 
 | 平台 | 版本 | 架构 | 安装包 |
@@ -47,12 +49,12 @@ Windows 安装器和两个 macOS DMG 都携带同一份正式 Android APK。GitH
 
 打开 [GitHub Release](https://github.com/starxxy/novmic-lite/releases/latest) 下载：
 
-- `novmic-Lite-Setup-v3.0.0.exe`
-- `novmic-Lite-windows-x64-v3.0.0.zip`
-- `novmic-Lite-macOS-arm64-v3.0.0.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.0.dmg`
-- `novmic-Lite-android-v3.0.0.apk`
-- `SHA256SUMS-github-v3.0.0.txt`
+- `novmic-Lite-Setup-v3.0.1.exe`
+- `novmic-Lite-windows-x64-v3.0.1.zip`
+- `novmic-Lite-macOS-arm64-v3.0.1.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.1.dmg`
+- `novmic-Lite-android-v3.0.1.apk`
+- `SHA256SUMS-github-v3.0.1.txt`
 
 ## 测试范围
 

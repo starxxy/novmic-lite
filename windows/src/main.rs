@@ -1,6 +1,7 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 #![windows_subsystem = "windows"]
 mod input;
+mod network;
 mod server;
 mod ui;
 use rand::Rng;
@@ -48,7 +49,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .enable_all()
         .build()?;
     rt.spawn(server::serve(hub.clone()));
-    ui::show(hub)?;
+    ui::show(hub, &home)?;
     Ok(())
 }
 fn main() {

@@ -104,13 +104,24 @@ class AddressBook {
     entries[host.pin] = host;
   }
 
+  Host? remove(String pin) {
+    final removed = entries.remove(pin);
+    if (active == pin) active = entries.keys.firstOrNull;
+    return removed;
+  }
+
   Future<void> persist() async {
     final selected = entries[active];
-    if (selected == null) return;
-    await Future.wait([
-      storage.setString('active_device_id', selected.pin),
-      storage.setString('saved_server', jsonEncode(selected)),
-      storage.setString('saved_servers_v2', jsonEncode(entries.values.toList()))
-    ]);
+    await storage.setString(
+        'saved_servers_v2', jsonEncode(entries.values.toList()));
+    if (selected == null) {
+      await storage.remove('active_device_id');
+      await storage.remove('saved_server');
+    } else {
+      await Future.wait([
+        storage.setString('active_device_id', selected.pin),
+        storage.setString('saved_server', jsonEncode(selected))
+      ]);
+    }
   }
 }

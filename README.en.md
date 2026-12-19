@@ -24,6 +24,8 @@
 
 novmic Lite keeps your phone keyboard and voice input, then sends typed text directly to the active cursor on Windows or macOS. The desktop clients are built in Rust with native Win32 and AppKit interfaces. No cloud account, Python, PyQt5, Flutter desktop shell or WebView2 is required.
 
+On Windows, real adapters with a `192.168.*` address are preferred first, followed by real adapters with a `10.*` address. Virtual adapters such as EasyTier, Hyper-V and VPN interfaces are ranked after them. Use “Choose network adapter” to select a specific adapter, and the choice is restored on the next launch.
+
 ## Supported platforms
 
 | Platform | Version | Architecture | Package |
@@ -47,12 +49,12 @@ See the [English illustrated guide](https://starxxy.github.io/novmic-lite/en.htm
 
 Open the [latest GitHub release](https://github.com/starxxy/novmic-lite/releases/latest) for:
 
-- `novmic-Lite-Setup-v3.0.0.exe`
-- `novmic-Lite-windows-x64-v3.0.0.zip`
-- `novmic-Lite-macOS-arm64-v3.0.0.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.0.dmg`
-- `novmic-Lite-android-v3.0.0.apk`
-- `SHA256SUMS-github-v3.0.0.txt`
+- `novmic-Lite-Setup-v3.0.1.exe`
+- `novmic-Lite-windows-x64-v3.0.1.zip`
+- `novmic-Lite-macOS-arm64-v3.0.1.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.1.dmg`
+- `novmic-Lite-android-v3.0.1.apk`
+- `SHA256SUMS-github-v3.0.1.txt`
 
 ## Verified scope
 

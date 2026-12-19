@@ -69,10 +69,21 @@ bool nm_write(uintptr_t focus, bool clear, size_t back, const void *bytes, size_
         }
         for (NSUInteger i=0; i<s.length;) {
             if (nm_focus()!=focus) return false;
+            unichar ch = [s characterAtIndex:i];
+            if (ch == '\r' || ch == '\n') {
+                if (!key(36,0,NULL,0)) return false;
+                i += (ch == '\r' && i + 1 < s.length && [s characterAtIndex:i + 1] == '\n') ? 2 : 1;
+                usleep(2000);
+                continue;
+            }
             UniChar buf[20];
-            NSUInteger n=MIN(20,s.length-i);
-            if (CFStringIsSurrogateHighCharacter([s characterAtIndex:i+n-1])) n--;
-            [s getCharacters:buf range:NSMakeRange(i,n)];
+            NSUInteger n = 0;
+            while (n < 20 && i + n < s.length) {
+                unichar c = [s characterAtIndex:i + n];
+                if (c == '\r' || c == '\n') break;
+                if (n == 19 && CFStringIsSurrogateHighCharacter(c)) break;
+                buf[n++] = c;
+            }
             if (!n || !key(0,0,buf,n)) return false;
             i+=n;
             if (i%160==0) usleep(1000);

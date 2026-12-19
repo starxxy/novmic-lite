@@ -1,4 +1,6 @@
-# novmic Lite 3.0.0 构建说明
+# novmic Lite 3.0.1 构建说明
+
+每次功能、修复或行为调整后都要递增版本号。常规迭代使用补丁版本，Android 的 `versionName` 和 `versionCode` 同步递增，并更新服务端 APK 文件名、Windows 与 macOS 版本元数据、构建脚本、安装包文件名、许可版本和文档下载引用。
 
 ## Windows x64 构建环境
 
@@ -35,15 +37,15 @@ cargo clippy --locked --release --all-targets -- -D warnings
 
 ```bash
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
-./macos/build.sh /path/to/novmic-Lite-android-v3.0.0.apk ./dist-macos
+./macos/build.sh /path/to/novmic-Lite-android-v3.0.1.apk ./dist-macos
 ```
 
 `build.sh` 会先运行 `cargo test --locked` 与 `cargo clippy --locked --all-targets -- -D warnings`，再分别编译 arm64 和 x86_64 可执行文件，使用固定 Designated Requirement `identifier "com.novamic.lite.mac"` 做 ad-hoc 签名，并生成：
 
-- `novmic-Lite-macOS-arm64-v3.0.0.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.0.dmg`
+- `novmic-Lite-macOS-arm64-v3.0.1.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.1.dmg`
 
-脚本会核对内置 APK 的 SHA256 必须为 `c5ac97125e399c3780e0867fda6296f60c4ab162557f2c091a23a10654426d71`，并把 LICENSE 与 macOS 依赖声明放入应用包。当前没有 Apple Developer 签名证书，两个包均为 ad-hoc 签名、未公证；如要公开分发，应改用 Developer ID Application 签名并完成 notarization。
+脚本会核对内置 APK 的 SHA256 必须为 `dd9c4e8bfa8a4d717c75c98d76e63b84c37f7196baed799baf105845289f05c5`，并把 LICENSE 与 macOS 依赖声明放入应用包。当前没有 Apple Developer 签名证书，两个包均为 ad-hoc 签名、未公证；如要公开分发，应改用 Developer ID Application 签名并完成 notarization。
 
 ## 图标
 

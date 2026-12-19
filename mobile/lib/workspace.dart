@@ -143,6 +143,39 @@ class Workspace extends ChangeNotifier {
     await _saved!.persist();
   }
 
+  Future<bool> forget(String pin) async {
+    final saved = _saved;
+    if (saved == null ||
+        (!saved.entries.containsKey(pin) && !peers.containsKey(pin))) {
+      return false;
+    }
+    final wasCurrent = saved.active == pin;
+    peers.remove(pin)?.stop();
+    saved.remove(pin);
+    if (wasCurrent) {
+      _debounce?.cancel();
+      _revision++;
+      _owner = null;
+      _previous = '';
+      _baseId = '';
+      _unsure = null;
+      warning = false;
+      _echo.reset();
+      _history.removeWhere((item) => item.pin == pin);
+      _cursor = _history.length - 1;
+      _internal = true;
+      textController.clear();
+      _internal = false;
+    }
+    _update();
+    await saved.persist();
+    final next = current;
+    if (_live && next != null && next.phase == Phase.offline) {
+      unawaited(next.start());
+    }
+    return true;
+  }
+
   void refresh() {
     if (_live) current?.start();
   }

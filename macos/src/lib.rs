@@ -1,5 +1,7 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 mod input;
+#[path = "../../common/network.rs"]
+mod network;
 #[path = "../../common/server.rs"]
 mod server;
 use qrcode::{Color, QrCode};

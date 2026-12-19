@@ -130,6 +130,58 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
     if (mounted && value != null) await desk.rename(h, value);
   }
 
+  Future<void> manage(Channel pc) async {
+    focus.unfocus();
+    final action = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                  leading: const Icon(Icons.computer),
+                  title: Text(pc.host.label, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('${pc.host.routes.first}:${pc.host.port}')),
+              ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: const Text('重命名'),
+                  onTap: () => Navigator.pop(ctx, 'rename')),
+              ListTile(
+                  leading: const Icon(Icons.delete_forever_outlined,
+                      color: Color(0xffb33425)),
+                  title: const Text('删除此电脑',
+                      style: TextStyle(color: Color(0xffb33425))),
+                  onTap: () => Navigator.pop(ctx, 'delete')),
+              const SizedBox(height: 8)
+            ])));
+    if (!mounted) return;
+    if (action == 'rename') await rename(pc.host);
+    if (action == 'delete') await removeComputer(pc);
+  }
+
+  Future<void> removeComputer(Channel pc) async {
+    final label = pc.host.label;
+    final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                title: const Text('删除这台电脑？'),
+                content: Text('将从本机删除“$label”，并断开与它的连接。电脑端配对码不会改变。'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('取消')),
+                  FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xffb33425)),
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('删除'))
+                ]));
+    if (!mounted || confirmed != true) return;
+    final removed = await desk.forget(pc.host.pin);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(removed ? '已删除电脑“$label”' : '这台电脑已被删除')));
+  }
+
   Future<void> options() async {
     focus.unfocus();
     final pick = await showModalBottomSheet<String>(
@@ -190,7 +242,7 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
     return Padding(
         padding: const EdgeInsets.only(right: 8),
         child: GestureDetector(
-            onLongPress: () => rename(pc.host),
+            onLongPress: () => manage(pc),
             child: InputChip(
                 selected: selected,
                 showCheckmark: false,
@@ -207,9 +259,9 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
                     child:
                         Text(pc.host.label, overflow: TextOverflow.ellipsis)),
                 onPressed: () => desk.select(pc.host.pin),
-                deleteIcon: const Icon(Icons.edit_outlined, size: 16),
-                deleteButtonTooltipMessage: '编辑电脑名称',
-                onDeleted: selected ? () => rename(pc.host) : null)));
+                deleteIcon: const Icon(Icons.more_vert, size: 18),
+                deleteButtonTooltipMessage: '管理电脑',
+                onDeleted: () => manage(pc))));
   }
 
   @override

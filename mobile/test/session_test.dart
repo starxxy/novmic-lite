@@ -106,6 +106,30 @@ void main() {
     final book = AddressBook(await SharedPreferences.getInstance())..read();
     expect(book.active, code);
   });
+  test('removing saved computers persists remaining and empty books', () async {
+    final second = device('222222222222', '172.16.0.23');
+    SharedPreferences.setMockInitialValues({
+      'saved_servers_v2': jsonEncode([device(code, '192.168.1.4'), second]),
+      'active_device_id': code,
+      'saved_server': jsonEncode(device(code, '192.168.1.4'))
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final book = AddressBook(prefs)..read();
+    expect(book.remove(code)?.pin, code);
+    expect(book.active, '222222222222');
+    await book.persist();
+    final remaining = AddressBook(prefs)..read();
+    expect(remaining.entries.keys, ['222222222222']);
+    expect(remaining.active, '222222222222');
+    expect(remaining.remove('222222222222')?.pin, '222222222222');
+    expect(remaining.active, isNull);
+    await remaining.persist();
+    final empty = AddressBook(prefs)..read();
+    expect(empty.entries, isEmpty);
+    expect(empty.active, isNull);
+    expect(prefs.getString('active_device_id'), isNull);
+    expect(prefs.getString('saved_server'), isNull);
+  });
   for (final bad in [
     {'type': 'other'},
     {'v': 2},
@@ -176,6 +200,36 @@ void main() {
         expect(b.frames.length, 3);
       } finally {
         await b.close();
+      }
+    });
+    test('forget disconnects a PC, selects the next and persists removal',
+        () async {
+      final second = Stub('222222222222');
+      await second.start();
+      try {
+        expect(await model.pair(second.host), true);
+        await until(() =>
+            model.current?.host.pin == second.key &&
+            model.current?.ready == true);
+        model.textController.text = '尚未发送';
+        expect(await model.forget(second.key), true);
+        expect(model.peers.containsKey(second.key), false);
+        expect(model.current?.host.pin, code);
+        expect(model.textController.text, isEmpty);
+        await until(() => second.clients.isEmpty);
+        final prefs = await SharedPreferences.getInstance();
+        final saved = jsonDecode(prefs.getString('saved_servers_v2')!) as List;
+        expect(saved.length, 1);
+        expect((saved.single as Map)['device_id'], code);
+        expect(prefs.getString('active_device_id'), code);
+        expect(await model.forget(code), true);
+        expect(model.current, isNull);
+        expect(model.peers, isEmpty);
+        final restored = AddressBook(prefs)..read();
+        expect(restored.entries, isEmpty);
+        expect(restored.active, isNull);
+      } finally {
+        await second.close();
       }
     });
     test('uncertain write retries with the identical ID', () async {

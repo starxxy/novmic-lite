@@ -1,13 +1,16 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 #![allow(unsafe_op_in_unsafe_fn)]
 use crate::{
+    network::{self, NetworkAddress, SavedChoice},
     server::{APK, Hub, PORT},
     wide,
 };
 use qrcode::{Color, QrCode};
 use std::{
     cell::{Cell, OnceCell, RefCell},
+    fs,
     net::Ipv4Addr,
+    path::{Path, PathBuf},
     ptr::{null, null_mut},
     sync::{Arc, atomic::Ordering},
 };
@@ -26,6 +29,7 @@ const COPY: usize = 4;
 const NEXT: usize = 5;
 const ABOUT: usize = 6;
 const EXIT: usize = 7;
+const NETWORK_BASE: usize = 100;
 const WIDTH: i32 = 316;
 const STYLE: u32 = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
 const INK: u32 = 0x31271a;
@@ -40,7 +44,10 @@ struct Panel {
     page: Cell<usize>,
     dpi: Cell<u32>,
     ips: RefCell<Vec<Ipv4Addr>>,
-    selected: Cell<Option<Ipv4Addr>>,
+    networks: RefCell<Vec<NetworkAddress>>,
+    selected: RefCell<Option<NetworkAddress>>,
+    saved: RefCell<Option<SavedChoice>>,
+    saved_path: PathBuf,
     count: Cell<usize>,
     copied: Cell<bool>,
     taskbar: u32,
@@ -86,10 +93,10 @@ impl Panel {
         }
     }
     fn status(&self) -> String {
-        match (self.selected.get(), self.count.get()) {
-            (None, _) => "未就绪".into(),
-            (_, 0) => "等待连接".into(),
-            (_, num) => format!("已连接 {num} 台"),
+        match (self.selected.borrow().is_some(), self.count.get()) {
+            (false, _) => "未就绪".into(),
+            (true, 0) => "等待连接".into(),
+            (true, num) => format!("已连接 {num} 台"),
         }
     }
     unsafe fn notify(&self, hwnd: HWND, action: u32) -> bool {
@@ -106,20 +113,95 @@ impl Panel {
         data.szTip[..tip.len()].copy_from_slice(&tip);
         Shell_NotifyIconW(action, &data) != 0
     }
+    unsafe fn fill_network_menu(&self, menu: HMENU) {
+        let networks = self.networks.borrow();
+        let selected = self.selected.borrow();
+        for (index, network) in networks.iter().enumerate() {
+            let short_name: String = if network.name.chars().count() > 22 {
+                network
+                    .name
+                    .chars()
+                    .take(21)
+                    .chain(std::iter::once('…'))
+                    .collect()
+            } else {
+                network.name.clone()
+            };
+            let short_name = short_name.replace('&', "&&");
+            let suffix = if network.is_virtual {
+                "（虚拟）"
+            } else {
+                ""
+            };
+            let label = format!("{short_name}{suffix} · {}", network.ip);
+            let checked = selected
+                .as_ref()
+                .is_some_and(|current| current.name == network.name && current.ip == network.ip);
+            let flags = MF_STRING | if checked { MF_CHECKED } else { 0 };
+            AppendMenuW(menu, flags, NETWORK_BASE + index, wide(&label).as_ptr());
+        }
+    }
+    unsafe fn choose_network(&self, hwnd: HWND) {
+        let button = GetDlgItem(hwnd, NEXT as _);
+        let mut bounds = RECT::default();
+        GetWindowRect(button, &mut bounds);
+        let menu = CreatePopupMenu();
+        self.fill_network_menu(menu);
+        SetForegroundWindow(hwnd);
+        let chosen = TrackPopupMenu(
+            menu,
+            TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY,
+            bounds.left,
+            bounds.bottom,
+            0,
+            hwnd,
+            null(),
+        );
+        DestroyMenu(menu);
+        PostMessageW(hwnd, WM_NULL, 0, 0);
+        if chosen >= NETWORK_BASE as i32 {
+            self.select_network(hwnd, chosen as usize - NETWORK_BASE);
+        }
+    }
+    unsafe fn select_network(&self, hwnd: HWND, index: usize) {
+        let Some(network) = self.networks.borrow().get(index).cloned() else {
+            return;
+        };
+        let saved = SavedChoice {
+            name: network.name.clone(),
+            ip: Some(network.ip),
+        };
+        self.selected.replace(Some(network));
+        self.saved.replace(Some(saved.clone()));
+        let _ = fs::write(&self.saved_path, saved.encode());
+        self.copied.set(false);
+        self.notify(hwnd, NIM_MODIFY);
+        InvalidateRect(hwnd, null(), 0);
+        InvalidateRect(GetDlgItem(hwnd, COPY as _), null(), 0);
+    }
     unsafe fn refresh(&self, hwnd: HWND) {
+        let networks = self.hub.networks.lock().unwrap().clone();
         let now = self.hub.ips.lock().unwrap().clone();
         let count = self.hub.online.load(Ordering::Relaxed);
-        if *self.ips.borrow() == now && count == self.count.get() {
+        if *self.networks.borrow() == networks
+            && *self.ips.borrow() == now
+            && count == self.count.get()
+        {
             return;
         }
+        let current = self.selected.borrow().clone();
+        let saved = self.saved.borrow().clone();
+        let selected = network::choose(&networks, current.as_ref(), saved.as_ref()).cloned();
+        let selection_changed = *self.selected.borrow() != selected;
         self.count.set(count);
-        if !self.selected.get().is_some_and(|ip| now.contains(&ip)) {
-            self.selected.set(now.first().copied());
+        self.selected.replace(selected);
+        if selection_changed {
             self.copied.set(false);
         }
         if now.is_empty() {
             self.page.set(HOME);
         }
+        self.networks.replace(networks);
         self.ips.replace(now);
         self.notify(hwnd, NIM_MODIFY);
         self.layout(hwnd, None);
@@ -159,15 +241,15 @@ impl Panel {
         for (id, left, top, width, height) in [
             (DOWNLOAD, 30, 96, 124, 28),
             (PAIR, 162, 96, 124, 28),
-            (COPY, 232, 66, 52, 22),
-            (NEXT, 180, 66, 48, 22),
+            (COPY, 240, 66, 48, 22),
+            (NEXT, 166, 66, 70, 22),
             (HOME, 12, 9, 56, 28),
         ] {
             let button = GetDlgItem(hwnd, id as _);
             let visible = if id == HOME {
                 !home
             } else {
-                home && (id != NEXT || self.ips.borrow().len() > 1)
+                home && (id != NEXT || self.networks.borrow().len() > 1)
             };
             if visible {
                 MoveWindow(
@@ -178,7 +260,10 @@ impl Panel {
                     self.px(height),
                     1,
                 );
-                EnableWindow(button, (id == HOME || self.selected.get().is_some()) as _);
+                EnableWindow(
+                    button,
+                    (id == HOME || self.selected.borrow().is_some()) as _,
+                );
             }
             ShowWindow(button, if visible { SW_SHOWNA } else { SW_HIDE });
         }
@@ -230,7 +315,7 @@ impl Panel {
         let label = match id {
             PAIR => "配对手机",
             DOWNLOAD => "下载手机端",
-            NEXT => "切换",
+            NEXT => "选择网卡",
             COPY if self.copied.get() => "已复制",
             COPY => "复制",
             _ => "‹ 返回",
@@ -282,6 +367,7 @@ impl Panel {
         let page = self.page.get();
         if page == HOME {
             let ready = self.count.get() > 0;
+            let selected = self.selected.borrow().clone();
             fill(dc, self.rect(12, 12, 292, 122), CARD_EDGE);
             fill(dc, self.rect(13, 13, 290, 120), WHITE);
             fill(dc, self.rect(28, 24, 34, 34), PALE);
@@ -312,8 +398,11 @@ impl Panel {
             );
             self.text(
                 dc,
-                self.rect(72, 41, 110, 18),
-                "本机 · 局域网直连",
+                self.rect(72, 41, 144, 18),
+                &selected
+                    .as_ref()
+                    .map(|network| format!("{} · 局域网直连", network.name))
+                    .unwrap_or_else(|| "本机 · 局域网直连".into()),
                 11,
                 false,
                 MUTED,
@@ -330,21 +419,21 @@ impl Panel {
                 DT_CENTER,
             );
             fill(dc, self.rect(28, 64, 260, 26), FIELD);
-            let address = self
-                .selected
-                .get()
-                .map(|ip| format!("{ip}:{PORT}"))
+            let address = selected
+                .as_ref()
+                .map(|network| format!("{}:{PORT}", network.ip))
                 .unwrap_or_else(|| "请检查局域网或端口".into());
             self.text(
                 dc,
-                self.rect(38, 64, 138, 26),
+                self.rect(38, 64, 124, 26),
                 &address,
                 12,
                 false,
                 INK,
                 DT_LEFT,
             );
-        } else if let Some(ip) = self.selected.get() {
+        } else if let Some(network) = self.selected.borrow().clone() {
+            let ip = network.ip;
             let pairing = page == PAIR;
             let title = if pairing {
                 "配对手机"
@@ -427,17 +516,23 @@ impl Panel {
             (PAIR, "配对手机"),
             (DOWNLOAD, "下载手机端"),
             (COPY, "复制地址"),
-            (0, ""),
-            (ABOUT, "关于"),
-            (EXIT, "退出"),
         ] {
             let flags = if id == 0 {
                 MF_SEPARATOR
-            } else if matches!(id, PAIR | DOWNLOAD | COPY) && self.selected.get().is_none() {
+            } else if matches!(id, PAIR | DOWNLOAD | COPY) && self.selected.borrow().is_none() {
                 MF_GRAYED
             } else {
                 MF_STRING
             };
+            AppendMenuW(menu, flags, id, wide(title).as_ptr());
+        }
+        if !self.networks.borrow().is_empty() {
+            let networks = CreatePopupMenu();
+            self.fill_network_menu(networks);
+            AppendMenuW(menu, MF_POPUP, networks as usize, wide("选择网卡").as_ptr());
+        }
+        for (id, title) in [(0, ""), (ABOUT, "关于"), (EXIT, "退出")] {
+            let flags = if id == 0 { MF_SEPARATOR } else { MF_STRING };
             AppendMenuW(menu, flags, id, wide(title).as_ptr());
         }
         SetForegroundWindow(hwnd);
@@ -459,7 +554,7 @@ impl Panel {
     unsafe fn command(&self, hwnd: HWND, id: usize) {
         match id {
             HOME | PAIR | DOWNLOAD => {
-                self.page.set(if self.selected.get().is_none() {
+                self.page.set(if self.selected.borrow().is_none() {
                     HOME
                 } else {
                     id
@@ -471,27 +566,23 @@ impl Panel {
                 ShowWindow(hwnd, SW_SHOW);
                 SetForegroundWindow(hwnd);
             }
-            NEXT => {
-                let ips = self.ips.borrow();
-                if let Some(index) = ips.iter().position(|ip| Some(*ip) == self.selected.get()) {
-                    self.selected.set(Some(ips[(index + 1) % ips.len()]));
-                    self.copied.set(false);
-                    InvalidateRect(hwnd, null(), 0);
-                    InvalidateRect(GetDlgItem(hwnd, COPY as _), null(), 0);
-                }
-            }
+            NEXT => self.choose_network(hwnd),
             COPY => {
-                if let Some(ip) = self.selected.get() {
-                    self.copied.set(copy_text(hwnd, &format!("{ip}:{PORT}")));
+                if let Some(network) = self.selected.borrow().as_ref() {
+                    self.copied
+                        .set(copy_text(hwnd, &format!("{}:{PORT}", network.ip)));
                     InvalidateRect(GetDlgItem(hwnd, COPY as _), null(), 0);
                     SetTimer(hwnd, 2, 1500, None);
                 }
             }
             ABOUT => {
-                MessageBoxW(hwnd,wide("novmic Lite  3.0.0  ·  Windows x64\n© 2026 9hao.maker  (@starxxy)\n\n个人非商业使用免费。商用须事先取得书面授权。\n分享或修改须保留署名、来源和许可，并注明修改。\n\n仅限可信局域网，文字以明文传输。\n详见 LICENSE.txt 与 THIRD-PARTY.txt。").as_ptr(),wide("关于 novmic Lite").as_ptr(),MB_OK|MB_ICONINFORMATION);
+                MessageBoxW(hwnd,wide("novmic Lite  3.0.1  ·  Windows x64\n© 2026 9hao.maker  (@starxxy)\n\n个人非商业使用免费。商用须事先取得书面授权。\n分享或修改须保留署名、来源和许可，并注明修改。\n\n仅限可信局域网，文字以明文传输。\n详见 LICENSE.txt 与 THIRD-PARTY.txt。").as_ptr(),wide("关于 novmic Lite").as_ptr(),MB_OK|MB_ICONINFORMATION);
             }
             EXIT => {
                 DestroyWindow(hwnd);
+            }
+            chosen if chosen >= NETWORK_BASE => {
+                self.select_network(hwnd, chosen - NETWORK_BASE);
             }
             _ => {}
         }
@@ -504,7 +595,7 @@ impl Panel {
                     (PAIR, "配对手机"),
                     (DOWNLOAD, "下载手机端"),
                     (COPY, "复制"),
-                    (NEXT, "切换"),
+                    (NEXT, "选择网卡"),
                     (HOME, "返回"),
                 ] {
                     CreateWindowExW(
@@ -571,18 +662,25 @@ impl Panel {
 unsafe extern "system" fn dispatch(hwnd: HWND, msg: u32, word: WPARAM, param: LPARAM) -> LRESULT {
     PANEL.with(|slot| slot.get().unwrap().event(hwnd, msg, word, param))
 }
-pub fn show(hub: Arc<Hub>) -> std::io::Result<()> {
+pub fn show(hub: Arc<Hub>, home: &Path) -> std::io::Result<()> {
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let name = wide("NovmicLiteWindow");
         let instance = GetModuleHandleW(null());
+        let saved_path = home.join("network.json");
+        let saved = fs::read_to_string(&saved_path)
+            .ok()
+            .and_then(|text| SavedChoice::parse(&text));
         PANEL.with(|slot| {
             slot.set(Panel {
                 hub,
                 page: Cell::new(HOME),
                 dpi: Cell::new(96),
                 ips: RefCell::default(),
-                selected: Cell::new(None),
+                networks: RefCell::default(),
+                selected: RefCell::new(None),
+                saved: RefCell::new(saved),
+                saved_path,
                 count: Cell::new(0),
                 copied: Cell::new(false),
                 taskbar: RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()),
