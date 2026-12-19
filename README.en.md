@@ -49,12 +49,12 @@ See the [English illustrated guide](https://starxxy.github.io/novmic-lite/en.htm
 
 Open the [latest GitHub release](https://github.com/starxxy/novmic-lite/releases/latest) for:
 
-- `novmic-Lite-Setup-v3.0.1.exe`
-- `novmic-Lite-windows-x64-v3.0.1.zip`
-- `novmic-Lite-macOS-arm64-v3.0.1.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.1.dmg`
-- `novmic-Lite-android-v3.0.1.apk`
-- `SHA256SUMS-github-v3.0.1.txt`
+- `novmic-Lite-Setup-v3.0.2.exe`
+- `novmic-Lite-windows-x64-v3.0.2.zip`
+- `novmic-Lite-macOS-arm64-v3.0.2.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.2.dmg`
+- `novmic-Lite-android-v3.0.2.apk`
+- `SHA256SUMS-github-v3.0.2.txt`
 
 ## Verified scope
 

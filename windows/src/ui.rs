@@ -576,7 +576,7 @@ impl Panel {
                 }
             }
             ABOUT => {
-                MessageBoxW(hwnd,wide("novmic Lite  3.0.1  ·  Windows x64\n© 2026 9hao.maker  (@starxxy)\n\n个人非商业使用免费。商用须事先取得书面授权。\n分享或修改须保留署名、来源和许可，并注明修改。\n\n仅限可信局域网，文字以明文传输。\n详见 LICENSE.txt 与 THIRD-PARTY.txt。").as_ptr(),wide("关于 novmic Lite").as_ptr(),MB_OK|MB_ICONINFORMATION);
+                MessageBoxW(hwnd,wide("novmic Lite  3.0.2  ·  Windows x64\n© 2026 9hao.maker  (@starxxy)\n\n个人非商业使用免费。商用须事先取得书面授权。\n分享或修改须保留署名、来源和许可，并注明修改。\n\n仅限可信局域网，文字以明文传输。\n详见 LICENSE.txt 与 THIRD-PARTY.txt。").as_ptr(),wide("关于 novmic Lite").as_ptr(),MB_OK|MB_ICONINFORMATION);
             }
             EXIT => {
                 DestroyWindow(hwnd);

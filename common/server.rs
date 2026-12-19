@@ -29,7 +29,7 @@ use tokio::{
     net::TcpListener,
     time::{sleep, timeout},
 };
-pub const APK: &str = "novmic-Lite-android-v3.0.1.apk";
+pub const APK: &str = "novmic-Lite-android-v3.0.2.apk";
 pub const PORT: u16 = 9757;
 #[derive(Default)]
 pub struct Hub {
@@ -147,7 +147,7 @@ async fn download(
                 ("content-type", "application/vnd.android.package-archive"),
                 (
                     "content-disposition",
-                    "attachment; filename=\"novmic-Lite-android-v3.0.1.apk\"",
+                    "attachment; filename=\"novmic-Lite-android-v3.0.2.apk\"",
                 ),
                 ("cache-control", "no-store"),
                 ("x-content-type-options", "nosniff"),
