@@ -1,3 +1,5 @@
+> 🌐 **9号造物（Maker9）**：[产品介绍与下载](https://maker9.cn/products/novmic-lite/) · [博客首页](https://maker9.cn/) · [留言联系](https://maker9.cn/contact)
+
 <p align="center">
   <img src="docs/assets/logo.png" width="88" height="88" alt="novmic Lite 图标">
 </p>
