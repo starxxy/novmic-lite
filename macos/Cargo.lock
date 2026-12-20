@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "novmic-lite"
-version = "3.0.3"
+version = "3.0.4"
 dependencies = [
  "axum",
  "hex",

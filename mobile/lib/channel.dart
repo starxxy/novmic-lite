@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'devices.dart';
+import 'log.dart';
 
 String ticket() {
   final random = Random.secure();
@@ -47,6 +48,18 @@ class Pairing {
 
 enum Phase { offline, dialing, online }
 
+String _errorLabel(Object error) {
+  if (error is TimeoutException) return 'timeout';
+  if (error is SocketException) {
+    final code = error.osError?.errorCode;
+    return code == null ? 'socket' : 'socket(code=$code)';
+  }
+  if (error is WebSocketException) return 'websocket';
+  if (error is HttpException) return 'http';
+  if (error is FormatException) return 'protocol';
+  return error.runtimeType.toString();
+}
+
 // One socket and one outstanding write per computer. Retiring a session closes
 // its stream, even when the connection finishes after a lifecycle transition.
 class Channel {
@@ -84,9 +97,17 @@ class Channel {
     stop();
     final version = _version;
     phase = Phase.dialing;
+    final routes = host.routes.toList();
+    AppLog.info(
+        'channel',
+        'connecting routes=${routes.length} port=${host.port} once=$once');
     changed();
-    for (final ip in host.routes.toList()) {
-      if (version != _version) return false;
+    for (final ip in routes) {
+      if (version != _version) {
+        AppLog.info('channel', 'attempt cancelled before route=$ip');
+        return false;
+      }
+      var stage = 'socket';
       final client = HttpClient()
         ..connectionTimeout = const Duration(seconds: 3)
         ..findProxy = (_) => 'DIRECT';
@@ -97,6 +118,7 @@ class Channel {
             await WebSocket.connect(address.toString(), customClient: client)
                 .timeout(const Duration(seconds: 4));
         if (version != _version) {
+          AppLog.info('channel', 'attempt cancelled after socket connect route=$ip');
           await ws.close();
           return false;
         }
@@ -110,8 +132,10 @@ class Channel {
           return item;
         }
 
+        stage = 'challenge';
         final auth = Pairing();
         ws.add(auth.answer(host.pin, await next('challenge')));
+        stage = 'verify';
         final hello = await next('connected');
         if (!auth.verify(hello) || hello['text_receipts'] != true) {
           throw const FormatException();
@@ -125,11 +149,20 @@ class Channel {
         enabled = hello['sync_enabled'] != false;
         phase = Phase.online;
         _failures = 0;
+        AppLog.info(
+            'channel',
+            'connected route=$ip port=${host.port} sync_enabled=$enabled');
         changed();
         unawaited(_receive(stream, version, once));
         return true;
-      } catch (_) {
-        if (version != _version) return false;
+      } catch (error) {
+        if (version != _version) {
+          AppLog.info('channel', 'attempt cancelled during $stage route=$ip');
+          return false;
+        }
+        AppLog.warn(
+            'channel',
+            'attempt failed route=$ip port=${host.port} stage=$stage error=${_errorLabel(error)}');
         _disconnect();
       }
     }
@@ -145,9 +178,15 @@ class Channel {
   void _dropped(int version, bool once) {
     if (version != _version) return;
     stop();
+    final route = host.routes.isEmpty ? '?' : host.routes.first;
     if (!once) {
-      _retry = Timer(
-          Duration(seconds: min(30, 1 << min(5, _failures++))), () => start());
+      final delay = min(30, 1 << min(5, _failures));
+      _failures++;
+      AppLog.warn(
+          'channel', 'disconnected route=$route port=${host.port}; retry_in=${delay}s');
+      _retry = Timer(Duration(seconds: delay), () => start());
+    } else {
+      AppLog.info('channel', 'verification attempt ended route=$route port=${host.port}');
     }
     changed();
   }
@@ -174,7 +213,11 @@ class Channel {
             changed();
         }
       }
-    } catch (_) {/* The connection is discarded below. */} finally {
+    } catch (error) {
+      if (version == _version) {
+        AppLog.warn('channel', 'receive error: ${_errorLabel(error)}');
+      }
+    } finally {
       _dropped(version, once);
       await stream.cancel();
     }
@@ -185,7 +228,8 @@ class Channel {
     try {
       _connection!.add(jsonEncode(data));
       return true;
-    } catch (_) {
+    } catch (error) {
+      AppLog.warn('channel', 'send error: ${_errorLabel(error)}');
       return false;
     }
   }

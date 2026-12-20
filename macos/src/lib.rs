@@ -1,5 +1,7 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 mod input;
+#[path = "../../common/log.rs"]
+mod log;
 #[path = "../../common/network.rs"]
 mod network;
 #[path = "../../common/server.rs"]
@@ -55,14 +57,33 @@ fn pairing(home: &Path) -> io::Result<(fs::File, String)> {
     Ok((lock, pin))
 }
 fn start(home: &str, resources: &str, name: &str) -> io::Result<()> {
+    log::init(Path::new(home));
+    log::info(
+        "startup",
+        &format!("novmic Lite {} starting on macOS", env!("CARGO_PKG_VERSION")),
+    );
     let apk = Path::new(resources).join(server::APK);
     if !apk.is_file() {
+        log::error("startup", "bundled Android package is missing");
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
             "缺少内置安卓包，请重新复制完整应用",
         ));
     }
-    let (lock, pin) = pairing(Path::new(home))?;
+    let (lock, pin) = match pairing(Path::new(home)) {
+        Ok(value) => value,
+        Err(error) => {
+            if error.kind() == io::ErrorKind::InvalidData {
+                log::error("startup", "pairing file format is invalid");
+            } else {
+                log::error(
+                    "startup",
+                    &format!("pairing initialization failed: {}", error.kind()),
+                );
+            }
+            return Err(error);
+        }
+    };
     let hub = Arc::new(server::Hub::new(
         pin,
         name.chars().take(48).collect(),
@@ -74,13 +95,17 @@ fn start(home: &str, resources: &str, name: &str) -> io::Result<()> {
         .enable_all()
         .build()?;
     rt.spawn(server::serve(hub.clone()));
+    log::info("startup", "service started");
     SERVICE
         .set(Service {
             hub,
             _runtime: rt,
             _lock: lock,
         })
-        .map_err(|_| io::Error::other("已经运行"))
+        .map_err(|_| {
+            log::warn("startup", "another instance is already running");
+            io::Error::other("已经运行")
+        })
 }
 fn string(s: String) -> *mut c_char {
     CString::new(s).unwrap_or_default().into_raw()
@@ -95,7 +120,10 @@ unsafe extern "C" fn nm_start(
     let read = |p| unsafe { CStr::from_ptr(p) }.to_string_lossy();
     match start(&read(home), &read(resources), &read(name)) {
         Ok(()) => std::ptr::null_mut(),
-        Err(e) => string(e.to_string()),
+        Err(e) => {
+            log::error("startup", &format!("failed: {e}"));
+            string(e.to_string())
+        }
     }
 }
 #[unsafe(no_mangle)]

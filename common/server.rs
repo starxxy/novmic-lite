@@ -1,6 +1,7 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 use crate::{
     input::Delivery,
+    log,
     network::{self, NetworkAddress},
 };
 use axum::{
@@ -17,7 +18,7 @@ use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
 use sha2::Sha256;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     net::{Ipv4Addr, SocketAddr},
     sync::{
         Arc, Mutex,
@@ -29,7 +30,7 @@ use tokio::{
     net::TcpListener,
     time::{sleep, timeout},
 };
-pub const APK: &str = "novmic-Lite-android-v3.0.3.apk";
+pub const APK: &str = "novmic-Lite-android-v3.0.4.apk";
 pub const PORT: u16 = 9757;
 #[derive(Default)]
 pub struct Hub {
@@ -85,34 +86,96 @@ impl Drop for Session {
         self.0.online.fetch_sub(1, Ordering::Relaxed);
     }
 }
-async fn talk(mut ws: WebSocket, h: Arc<Hub>) -> Option<()> {
+async fn talk(mut ws: WebSocket, h: Arc<Hub>, peer: SocketAddr) -> Option<()> {
     let nonce = hex::encode(rand::random::<[u8; 32]>());
-    send(&mut ws, json!({"type":"challenge","nonce":nonce})).await?;
-    let a = timeout(Duration::from_secs(6), read(&mut ws))
+    if send(&mut ws, json!({"type":"challenge","nonce":nonce}))
         .await
-        .ok()??;
-    let challenge = a["client_nonce"].as_str()?;
-    if a["type"] != "pair" || challenge.len() != 32 {
+        .is_none()
+    {
+        log::warn("pair", &format!("peer={peer} challenge send failed"));
         return None;
     }
-    mac(&h.pin, &format!("phone:{nonce}"))
-        .verify_slice(&hex::decode(a["proof"].as_str()?).ok()?)
-        .ok()?;
+    let a = match timeout(Duration::from_secs(6), read(&mut ws)).await {
+        Ok(Some(value)) => value,
+        Ok(None) => {
+            log::warn("pair", &format!("peer={peer} closed before pair request"));
+            return None;
+        }
+        Err(_) => {
+            log::warn("pair", &format!("peer={peer} pair request timeout"));
+            return None;
+        }
+    };
+    let Some(challenge) = a["client_nonce"].as_str() else {
+        log::warn("pair", &format!("peer={peer} missing client nonce"));
+        return None;
+    };
+    if a["type"] != "pair" || challenge.len() != 32 {
+        log::warn("pair", &format!("peer={peer} invalid pair request"));
+        return None;
+    }
+    let Some(proof) = a["proof"].as_str().and_then(|value| hex::decode(value).ok()) else {
+        log::warn("pair", &format!("peer={peer} invalid pair proof"));
+        return None;
+    };
+    if mac(&h.pin, &format!("phone:{nonce}"))
+        .verify_slice(&proof)
+        .is_err()
+    {
+        log::warn("pair", &format!("peer={peer} pair code verification failed"));
+        return None;
+    }
     let proof = hex::encode(
         mac(&h.pin, &format!("pc:{challenge}"))
             .finalize()
             .into_bytes(),
     );
-    send(&mut ws,json!({"type":"connected","name":h.name,"os":h.os,"sync_enabled":true,"text_receipts":true,"proof":proof})).await?;
-    h.online.fetch_add(1, Ordering::Relaxed);
+    if send(&mut ws, json!({"type":"connected","name":h.name,"os":h.os,"sync_enabled":true,"text_receipts":true,"proof":proof})).await.is_none() {
+        log::warn("pair", &format!("peer={peer} connected reply failed"));
+        return None;
+    }
+    let online = h.online.fetch_add(1, Ordering::Relaxed) + 1;
+    log::info(
+        "pair",
+        &format!("peer={peer} authenticated; online={online}"),
+    );
     let _session = Session(h.clone());
     loop {
-        let data = read(&mut ws).await?;
+        let Some(data) = read(&mut ws).await else {
+            log::info("connection", &format!("peer={peer} disconnected"));
+            return None;
+        };
         if !data.is_object() {
+            log::warn("connection", &format!("peer={peer} invalid message"));
             return None;
         }
+        let kind = match data["type"].as_str() {
+            Some("ping") => "ping",
+            Some("press_enter") => "press_enter",
+            Some("input_delete") => "input_delete",
+            Some("text") => "text",
+            _ => "other",
+        };
+        let mode = match data["send_mode"].as_str() {
+            Some("shadow") => "shadow",
+            Some("sync") => "sync",
+            Some("submit") => "submit",
+            Some("commit") => "commit",
+            _ => "",
+        };
         let reply = h.delivery.lock().unwrap().handle(data);
-        send(&mut ws, reply).await?;
+        if reply["type"] == "ack" && reply["success"] == false {
+            log::warn(
+                "delivery",
+                &format!("peer={peer} type={kind} mode={mode} success=false"),
+            );
+        } else if reply["type"] == "error" {
+            log::warn("delivery", &format!("peer={peer} type={kind} rejected"));
+        }
+        if send(&mut ws, reply).await.is_none() {
+            log::warn("connection", &format!("peer={peer} reply send failed"));
+            return None;
+        }
     }
 }
 fn private(a: SocketAddr) -> bool {
@@ -124,13 +187,18 @@ async fn connect(
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Response {
-    if !private(peer) || headers.contains_key("origin") {
+    if !private(peer) {
+        log::warn("connection", &format!("rejected peer={peer} reason=non-private"));
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    if headers.contains_key("origin") {
+        log::warn("connection", &format!("rejected peer={peer} reason=origin-header"));
         return StatusCode::FORBIDDEN.into_response();
     }
     ws.max_message_size(131072)
         .max_frame_size(131072)
         .on_upgrade(move |s| async move {
-            talk(s, h).await;
+            talk(s, h, peer).await;
         })
 }
 async fn download(
@@ -138,7 +206,12 @@ async fn download(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
 ) -> Response {
-    if !private(peer) || headers.contains_key("upgrade") {
+    if !private(peer) {
+        log::warn("download", &format!("rejected peer={peer} reason=non-private"));
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    if headers.contains_key("upgrade") {
+        log::warn("download", &format!("rejected peer={peer} reason=upgrade-header"));
         return StatusCode::FORBIDDEN.into_response();
     }
     match tokio::fs::read(&h.apk).await {
@@ -147,7 +220,7 @@ async fn download(
                 ("content-type", "application/vnd.android.package-archive"),
                 (
                     "content-disposition",
-                    "attachment; filename=\"novmic-Lite-android-v3.0.3.apk\"",
+                    "attachment; filename=\"novmic-Lite-android-v3.0.4.apk\"",
                 ),
                 ("cache-control", "no-store"),
                 ("x-content-type-options", "nosniff"),
@@ -155,7 +228,10 @@ async fn download(
             bytes,
         )
             .into_response(),
-        Err(_) => StatusCode::NOT_FOUND.into_response(),
+        Err(error) => {
+            log::warn("download", &format!("APK unavailable: {}", error.kind()));
+            StatusCode::NOT_FOUND.into_response()
+        }
     }
 }
 pub async fn serve(h: Arc<Hub>) {
@@ -164,9 +240,12 @@ pub async fn serve(h: Arc<Hub>) {
         .route(&format!("/{APK}"), get(download))
         .with_state(h.clone());
     let mut tasks = HashMap::<Ipv4Addr, tokio::task::JoinHandle<()>>::new();
+    let mut last_ips: Option<Vec<Ipv4Addr>> = None;
+    let mut bind_failed = HashSet::<Ipv4Addr>::new();
     loop {
         let mut networks = network::list();
         let mut ips: Vec<_> = networks.iter().map(|network| network.ip).collect();
+        bind_failed.retain(|ip| ips.contains(ip));
         tasks.retain(|ip, t| {
             if !ips.contains(ip) {
                 t.abort();
@@ -176,18 +255,42 @@ pub async fn serve(h: Arc<Hub>) {
             }
         });
         for ip in ips.iter().copied() {
-            if let std::collections::hash_map::Entry::Vacant(e) = tasks.entry(ip)
-                && let Ok(listener) = TcpListener::bind((ip, PORT)).await
-            {
-                let app = router
-                    .clone()
-                    .into_make_service_with_connect_info::<SocketAddr>();
-                e.insert(tokio::spawn(async move {
-                    let _ = axum::serve(listener, app).await;
-                }));
+            if let std::collections::hash_map::Entry::Vacant(e) = tasks.entry(ip) {
+                match TcpListener::bind((ip, PORT)).await {
+                    Ok(listener) => {
+                        bind_failed.remove(&ip);
+                        let app = router
+                            .clone()
+                            .into_make_service_with_connect_info::<SocketAddr>();
+                        e.insert(tokio::spawn(async move {
+                            let _ = axum::serve(listener, app).await;
+                        }));
+                    }
+                    Err(error) => {
+                        if bind_failed.insert(ip) {
+                            log::warn(
+                                "server",
+                                &format!("bind {ip}:{PORT} failed: {}", error.kind()),
+                            );
+                        }
+                    }
+                }
             }
         }
         ips.retain(|ip| tasks.contains_key(ip));
+        if last_ips.as_deref() != Some(ips.as_slice()) {
+            if ips.is_empty() {
+                log::warn("server", "no private LAN IPv4 address available");
+            } else {
+                let addresses = ips
+                    .iter()
+                    .map(|ip| format!("{ip}:{PORT}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                log::info("server", &format!("listening on {addresses}"));
+            }
+            last_ips = Some(ips.clone());
+        }
         networks.retain(|network| ips.contains(&network.ip));
         *h.networks.lock().unwrap() = networks;
         *h.ips.lock().unwrap() = ips;

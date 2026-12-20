@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.hardware.Camera
 import android.net.*
 import android.os.Bundle
+import android.util.Log
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.Gravity
@@ -19,6 +20,7 @@ import com.google.zxing.qrcode.QRCodeReader
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 private fun decode(source: LuminanceSource): String? = try {
     QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), mapOf(DecodeHintType.TRY_HARDER to true)).text
@@ -40,7 +42,10 @@ class MainActivity : FlutterActivity() {
         }
         monitor = cb
         val filter = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
-        runCatching { net.registerNetworkCallback(filter,cb) }.onFailure { monitor=null }
+        runCatching { net.registerNetworkCallback(filter,cb) }.onFailure {
+            monitor=null
+            Log.w("novmic", "network callback registration failed")
+        }
     }
     override fun onStop() {
         val prior=monitor
@@ -60,7 +65,21 @@ class MainActivity : FlutterActivity() {
                     "image" -> startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),8102)
                     else -> {reply=null;result.notImplemented()}
                 }
-            }catch(_:Exception){reply=null;result.error("open","无法打开相机或相册",null)}
+            }catch(_:Exception){
+                Log.w("novmic", "cannot open camera or gallery")
+                reply=null;result.error("open","无法打开相机或相册",null)
+            }
+        }
+        MethodChannel(engine.dartExecutor.binaryMessenger,"novmic/logs").setMethodCallHandler { call, result ->
+            if(call.method!="dir"){result.notImplemented();return@setMethodCallHandler}
+            try {
+                val dir=File(getExternalFilesDir(null) ?: filesDir,"logs")
+                if(!dir.exists() && !dir.mkdirs()) error("mkdirs")
+                result.success(dir.absolutePath)
+            } catch (_: Exception) {
+                Log.w("novmic", "cannot resolve log directory")
+                result.error("logs","无法获取日志目录",null)
+            }
         }
     }
     override fun onActivityResult(request:Int,status:Int,data:Intent?){
@@ -144,6 +163,9 @@ class ScanActivity : Activity(), SurfaceHolder.Callback {
                 }
             }
             frame()
-        }catch(_:Exception){release();fail()}
+        }catch(_:Exception){
+            Log.w("novmic", "camera open failed")
+            release();fail()
+        }
     }
 }

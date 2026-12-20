@@ -2,10 +2,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'dart:ui' show PlatformDispatcher;
+import 'log.dart';
 import 'workspace.dart';
 import 'pages.dart';
 
-void main() => runApp(const LiteApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppLog.init();
+  FlutterError.onError = (details) {
+    AppLog.error(
+        'ui', '${details.exception.runtimeType} ${details.stack ?? ''}');
+    FlutterError.presentError(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    AppLog.error('app', 'unhandled ${error.runtimeType}');
+    return false;
+  };
+  runApp(const LiteApp());
+}
 const blue = Color(0xff0967d6);
 const ink = Color(0xff182a43);
 const mist = Color(0xfff3f6fa);
@@ -93,6 +108,7 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
           await const MethodChannel('novmic/scan').invokeMethod<String>(method);
       if (text == null || !mounted) return;
       if (text.isEmpty) {
+        AppLog.warn('pair', 'scan returned no data');
         alert('未识别到配对码，请检查相机权限，或使用手动输入');
         return;
       }
@@ -102,8 +118,10 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
       alert('正在验证电脑…');
       alert(await desk.pair(host) ? '配对成功' : '连接失败，请检查电脑地址和配对码');
     } on FormatException {
+      AppLog.warn('pair', 'scanned pairing data is invalid');
       alert('请扫描电脑上“配对手机”页面的二维码');
-    } on PlatformException {
+    } on PlatformException catch (error) {
+      AppLog.warn('pair', 'scan unavailable code=${error.code}');
       alert('无法打开相机或相册，请手动输入');
     }
   }
@@ -215,6 +233,7 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
                         entry('camera', Icons.qr_code_scanner, '扫码连接'),
                         entry('image', Icons.image_outlined, '从相册识别配对码'),
                         entry('manual', Icons.dialpad, '手动输入 IP'),
+                        entry('logs', Icons.article_outlined, '运行日志'),
                         entry('about', Icons.info_outline, '关于 novmic Lite'),
                         const SizedBox(height: 8)
                       ]))));
@@ -231,6 +250,9 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
         await link(pick);
       case 'manual':
         await link();
+      case 'logs':
+        await Navigator.push(
+            context, MaterialPageRoute<void>(builder: (_) => const Logs()));
       case 'about':
         await Navigator.push(
             context, MaterialPageRoute<void>(builder: (_) => const About()));

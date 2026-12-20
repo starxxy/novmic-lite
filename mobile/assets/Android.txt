@@ -1,4 +1,4 @@
-Android runtime dependencies · novmic Lite 3.0.3
+Android runtime dependencies · novmic Lite 3.0.4
 AndroidX (except the Protobuf component named below) / Kotlin / kotlinx.coroutines / Okio / Guava / JetBrains annotations — Apache License 2.0
 Flutter Engine and shared_preferences_android — see Flutter and bundled open source notices
 com.google.zxing:core:3.5.3 — see ZXing.txt

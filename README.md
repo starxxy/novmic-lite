@@ -51,12 +51,22 @@ Windows 安装器和两个 macOS DMG 都携带同一份正式 Android APK。GitH
 
 打开 [GitHub Release](https://github.com/starxxy/novmic-lite/releases/latest) 下载：
 
-- `novmic-Lite-Setup-v3.0.3.exe`
-- `novmic-Lite-windows-x64-v3.0.3.zip`
-- `novmic-Lite-macOS-arm64-v3.0.3.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.3.dmg`
-- `novmic-Lite-android-v3.0.3.apk`
-- `SHA256SUMS-github-v3.0.3.txt`
+- `novmic-Lite-Setup-v3.0.4.exe`
+- `novmic-Lite-windows-x64-v3.0.4.zip`
+- `novmic-Lite-macOS-arm64-v3.0.4.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.4.dmg`
+- `novmic-Lite-android-v3.0.4.apk`
+- `SHA256SUMS-github-v3.0.4.txt`
+
+## 诊断日志
+
+手机在“关于 → 运行日志”中查看、复制或清空日志；Windows 可在托盘菜单“运行日志”打开，macOS 可在菜单栏“运行日志”打开，两端“关于”里也显示日志路径。
+
+- Windows：`%LOCALAPPDATA%\novmic-lite\logs\novmic-lite.log`
+- macOS：`~/Library/Application Support/novmic-lite/logs/novmic-lite.log`
+- Android：应用专属目录下的 `files/logs/novmic-lite.log`
+
+日志只记录启动、网络连接、配对验证结果、投递状态等元数据，不记录输入、发送或剪贴板内容，也不记录配对码、密钥、随机数和认证证明。日志按 512 KiB 轮转，最多保留当前文件与两个历史文件。
 
 ## 测试范围
 

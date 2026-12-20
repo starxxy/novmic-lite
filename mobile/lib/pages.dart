@@ -1,6 +1,7 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'log.dart';
 import 'workspace.dart';
 
 Future<bool> confirmHost(
@@ -55,6 +56,7 @@ class _ManualState extends State<Manual> {
       }
       error = '连接失败，请检查地址和配对码';
     } on FormatException {
+      AppLog.warn('pair', 'manual input is invalid');
       error = '请输入局域网 IPv4、有效端口和 12 位配对码';
     } finally {
       if (mounted) {
@@ -129,7 +131,7 @@ class About extends StatelessWidget {
           Center(child: Image.asset('assets/mark.png', width: 76)),
           const SizedBox(height: 12),
           const Center(
-              child: Text('novmic Lite  3.0.3',
+              child: Text('novmic Lite  3.0.4',
                   style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold))),
           const SizedBox(height: 6),
           const Text('© 2026 9hao.maker  ·  GitHub @starxxy',
@@ -144,6 +146,13 @@ class About extends StatelessWidget {
           Card(
               elevation: 0,
               child: Column(children: [
+                ListTile(
+                    title: const Text('运行日志'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                            builder: (_) => const Logs()))),
                 document('软件使用许可', 'LICENSE'),
                 document('扫码组件 ZXing', 'ZXing'),
                 document('Android 依赖声明', 'Android'),
@@ -154,8 +163,97 @@ class About extends StatelessWidget {
                     onTap: () => showLicensePage(
                         context: context,
                         applicationName: 'novmic Lite',
-                        applicationVersion: '3.0.3'))
+                        applicationVersion: '3.0.4'))
               ]))
         ])));
   }
+}
+
+class Logs extends StatefulWidget {
+  const Logs({super.key});
+  @override
+  State<Logs> createState() => _LogsState();
+}
+
+class _LogsState extends State<Logs> {
+  List<String> lines = const [];
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    if (!mounted) return;
+    setState(() => loading = true);
+    final value = await AppLog.recent();
+    if (!mounted) return;
+    setState(() {
+      lines = value;
+      loading = false;
+    });
+  }
+
+  Future<void> copy() async {
+    await Clipboard.setData(
+        ClipboardData(text: lines.isEmpty ? '暂无日志' : lines.join('\n')));
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已复制日志')));
+    }
+  }
+
+  Future<void> clear() async {
+    await AppLog.clear();
+    await load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(title: const Text('运行日志'), actions: [
+        IconButton(
+            onPressed: load,
+            tooltip: '刷新',
+            icon: const Icon(Icons.refresh))
+      ]),
+      body: SafeArea(
+          child: Column(children: [
+        Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Align(
+                alignment: Alignment.centerLeft,
+                child: SelectableText(
+                    AppLog.filePath ?? '本机暂不支持写入日志文件',
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xff4c6179))))),
+        Expanded(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : lines.isEmpty
+                    ? const Center(child: Text('暂无日志'))
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: SelectableText(lines.join('\n'),
+                            style: const TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 12,
+                                height: 1.45)))),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(children: [
+              Expanded(
+                  child: OutlinedButton.icon(
+                      onPressed: lines.isEmpty ? null : copy,
+                      icon: const Icon(Icons.copy),
+                      label: const Text('复制日志'))),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: OutlinedButton.icon(
+                      onPressed: clear,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('清空')))
+            ]))
+      ])));
 }

@@ -1,6 +1,8 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 #![windows_subsystem = "windows"]
 mod input;
+#[path = "../../common/log.rs"]
+mod log;
 mod network;
 mod server;
 mod ui;
@@ -11,6 +13,14 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let home =
+        PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("找不到本地配置目录")?).join("novmic-lite");
+    fs::create_dir_all(&home)?;
+    log::init(&home);
+    log::info(
+        "startup",
+        &format!("novmic Lite {} starting on Windows", env!("CARGO_PKG_VERSION")),
+    );
     unsafe {
         let lock = CreateMutexW(
             std::ptr::null(),
@@ -18,15 +28,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             wide("Local\\NovmicLiteDesktop").as_ptr(),
         );
         if lock.is_null() {
+            log::error("startup", "instance lock creation failed");
             return Err(std::io::Error::last_os_error().into());
         }
         if GetLastError() == ERROR_ALREADY_EXISTS {
+            log::warn("startup", "another instance is already running");
             return Err("novmic Lite 已在运行，请从托盘打开或先退出旧版本。".into());
         }
     }
-    let home =
-        PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("找不到本地配置目录")?).join("novmic-lite");
-    fs::create_dir_all(&home)?;
     let file = home.join("pairing.txt");
     if !file.try_exists()? {
         fs::write(
@@ -36,6 +45,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let pin = fs::read_to_string(file)?.trim().to_owned();
     if pin.len() != 12 || !pin.bytes().all(|c| c.is_ascii_digit()) {
+        log::error("startup", "pairing file format is invalid");
         return Err("原配对文件格式有误，已保留原文件。".into());
     }
     let hub = Arc::new(server::Hub::new(
@@ -50,10 +60,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
     rt.spawn(server::serve(hub.clone()));
     ui::show(hub, &home)?;
+    log::info("startup", "exiting");
     Ok(())
 }
 fn main() {
     if let Err(e) = run() {
+        log::error("startup", &format!("failed: {e}"));
         unsafe {
             MessageBoxW(
                 std::ptr::null_mut(),

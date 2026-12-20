@@ -1,6 +1,7 @@
 // Copyright © 2026 9hao.maker. See LICENSE.txt.
 #![allow(unsafe_op_in_unsafe_fn)]
 use crate::{
+    log,
     network::{self, NetworkAddress, SavedChoice},
     server::{APK, Hub, PORT},
     wide,
@@ -29,6 +30,7 @@ const COPY: usize = 4;
 const NEXT: usize = 5;
 const ABOUT: usize = 6;
 const EXIT: usize = 7;
+const LOG: usize = 8;
 const NETWORK_BASE: usize = 100;
 const WIDTH: i32 = 316;
 const STYLE: u32 = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
@@ -48,6 +50,8 @@ struct Panel {
     selected: RefCell<Option<NetworkAddress>>,
     saved: RefCell<Option<SavedChoice>>,
     saved_path: PathBuf,
+    log_file: PathBuf,
+    log_dir: PathBuf,
     count: Cell<usize>,
     copied: Cell<bool>,
     taskbar: u32,
@@ -178,6 +182,34 @@ impl Panel {
         self.notify(hwnd, NIM_MODIFY);
         InvalidateRect(hwnd, null(), 0);
         InvalidateRect(GetDlgItem(hwnd, COPY as _), null(), 0);
+    }
+    unsafe fn open_logs(&self, hwnd: HWND) {
+        let open_dir = !self.log_file.exists();
+        if open_dir {
+            let _ = fs::create_dir_all(&self.log_dir);
+        }
+        let path = if open_dir {
+            self.log_dir.to_string_lossy()
+        } else {
+            self.log_file.to_string_lossy()
+        };
+        let result = ShellExecuteW(
+            hwnd,
+            wide("open").as_ptr(),
+            wide(&path).as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        );
+        if result as isize <= 32 {
+            log::warn("ui", &format!("open log path failed code={}", result as isize));
+            MessageBoxW(
+                hwnd,
+                wide("无法打开日志文件，请稍后重试。").as_ptr(),
+                wide("运行日志").as_ptr(),
+                MB_OK | MB_ICONWARNING,
+            );
+        }
     }
     unsafe fn refresh(&self, hwnd: HWND) {
         let networks = self.hub.networks.lock().unwrap().clone();
@@ -531,7 +563,7 @@ impl Panel {
             self.fill_network_menu(networks);
             AppendMenuW(menu, MF_POPUP, networks as usize, wide("选择网卡").as_ptr());
         }
-        for (id, title) in [(0, ""), (ABOUT, "关于"), (EXIT, "退出")] {
+        for (id, title) in [(0, ""), (LOG, "运行日志"), (ABOUT, "关于"), (EXIT, "退出")] {
             let flags = if id == 0 { MF_SEPARATOR } else { MF_STRING };
             AppendMenuW(menu, flags, id, wide(title).as_ptr());
         }
@@ -576,8 +608,14 @@ impl Panel {
                 }
             }
             ABOUT => {
-                MessageBoxW(hwnd,wide("novmic Lite  3.0.3  ·  Windows x64\n© 2026 9hao.maker  (@starxxy)\n\n个人非商业使用免费。商用须事先取得书面授权。\n分享或修改须保留署名、来源和许可，并注明修改。\n\n仅限可信局域网，文字以明文传输。\n详见 LICENSE.txt 与 THIRD-PARTY.txt。").as_ptr(),wide("关于 novmic Lite").as_ptr(),MB_OK|MB_ICONINFORMATION);
+                let about = format!(
+                    "novmic Lite  {}  ·  Windows x64\n© 2026 9hao.maker  (@starxxy)\n\n个人非商业使用免费。商用须事先取得书面授权。\n分享或修改须保留署名、来源和许可，并注明修改。\n\n仅限可信局域网，文字以明文传输。\n详见 LICENSE.txt 与 THIRD-PARTY.txt。\n\n运行日志：{}",
+                    env!("CARGO_PKG_VERSION"),
+                    self.log_file.display()
+                );
+                MessageBoxW(hwnd, wide(&about).as_ptr(), wide("关于 novmic Lite").as_ptr(), MB_OK|MB_ICONINFORMATION);
             }
+            LOG => self.open_logs(hwnd),
             EXIT => {
                 DestroyWindow(hwnd);
             }
@@ -681,6 +719,8 @@ pub fn show(hub: Arc<Hub>, home: &Path) -> std::io::Result<()> {
                 selected: RefCell::new(None),
                 saved: RefCell::new(saved),
                 saved_path,
+                log_file: crate::log::file(home),
+                log_dir: crate::log::directory(home),
                 count: Cell::new(0),
                 copied: Cell::new(false),
                 taskbar: RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()),

@@ -90,7 +90,7 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     if(!mark) item.button.title=@"N";
     NSMenu *menu=[[NSMenu alloc] initWithTitle:@"novmic Lite"]; menu.delegate=self;
     NSArray *actions=@[@[@"打开主窗口",@"show:"],@[@"配对手机",@"pair:"],@[@"下载手机端",@"download:"],@[],
-        @[@"登录时启动",@"login:"],@[@"辅助功能权限…",@"authorize:"],@[@"关于 novmic Lite",@"about:"],@[],@[@"退出",@"quit:"]];
+        @[@"登录时启动",@"login:"],@[@"辅助功能权限…",@"authorize:"],@[@"运行日志",@"logs:"],@[@"关于 novmic Lite",@"about:"],@[],@[@"退出",@"quit:"]];
     for(NSArray *entry in actions){
         if(!entry.count){[menu addItem:NSMenuItem.separatorItem];continue;}
         NSMenuItem *mi=[menu addItemWithTitle:entry[0] action:NSSelectorFromString(entry[1]) keyEquivalent:@""];
@@ -144,7 +144,7 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     heading.stringValue=pairing?@"用 novmic Lite 扫码连接":@"用手机浏览器扫码下载";
     qr.bits=s[@"bits"]; qr.modules=[s[@"width"] unsignedIntegerValue]; [qr setNeedsDisplay:YES];
     shareText=pairing?s[@"pin"]:s[@"url"];
-    detail.stringValue=qr.bits?(pairing?[@"配对码  " stringByAppendingString:shareText]:@"Android · 3.0.3"):@"当前没有可用地址";
+    detail.stringValue=qr.bits?(pairing?[@"配对码  " stringByAppendingString:shareText]:@"Android · 3.0.4"):@"当前没有可用地址";
     caption.stringValue=s[@"address"] ?: @"检查局域网连接后重试";
     copyLink.title=pairing?@"复制配对码":@"复制下载链接"; copyLink.enabled=shareText!=nil;
 }
@@ -161,6 +161,20 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     if(!AXIsProcessTrusted()) AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)@{(__bridge NSString *)kAXTrustedCheckOptionPrompt:@YES});
     [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]];
 }
+- (NSString *)logPath {
+    return [[[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/novmic-lite"] stringByAppendingPathComponent:@"logs"] stringByAppendingPathComponent:@"novmic-lite.log"];
+}
+- (void)logs:(id)sender {
+    NSString *path=[self logPath];
+    NSFileManager *fm=[NSFileManager defaultManager];
+    if([fm fileExistsAtPath:path]){
+        [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:path]];
+    } else {
+        NSString *dir=[path stringByDeletingLastPathComponent];
+        [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+        [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:dir isDirectory:YES]];
+    }
+}
 - (void)menuWillOpen:(NSMenu *)menu {
     SMAppServiceStatus s=SMAppService.mainAppService.status;
     login.state=s==SMAppServiceStatusEnabled?NSControlStateValueOn:NSControlStateValueOff;
@@ -174,15 +188,17 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     else if(err) [self message:@"请将应用移入“应用程序”后重试" detail:err.localizedDescription close:@selector(closeMessage:)];
 }
 - (void)about:(id)sender {
-    NSWindow *w=window(@"关于 novmic Lite",400,250); NSView *v=w.contentView;
+    NSWindow *w=window(@"关于 novmic Lite",400,280); NSView *v=w.contentView;
     NSImageView *logo=[NSImageView imageViewWithImage:NSApp.applicationIconImage];
-    logo.frame=NSMakeRect(22,178,48,48); [v addSubview:logo];
-    label(v,NSMakeRect(84,200,290,24),@"novmic Lite  3.0.3",17,NSFontWeightSemibold);
-    label(v,NSMakeRect(84,178,290,20),architecture,12,NSFontWeightRegular).textColor=NSColor.secondaryLabelColor;
-    paragraph(v,NSMakeRect(22,70,356,92),@"© 2026 9hao.maker（GitHub @starxxy）\n个人非商业免费，商用须取得书面授权。\n仅限可信局域网，文字为明文传输。",13);
-    button(v,NSMakeRect(22,20,108,32),@"使用许可",self,@selector(openLicense:));
-    button(v,NSMakeRect(138,20,108,32),@"第三方声明",self,@selector(openNotices:));
-    NSButton *ok=button(v,NSMakeRect(286,20,92,32),@"关闭",self,@selector(closeMessage:)); ok.keyEquivalent=@"\r";
+    logo.frame=NSMakeRect(22,208,48,48); [v addSubview:logo];
+    label(v,NSMakeRect(84,230,290,24),@"novmic Lite  3.0.4",17,NSFontWeightSemibold);
+    label(v,NSMakeRect(84,208,290,20),architecture,12,NSFontWeightRegular).textColor=NSColor.secondaryLabelColor;
+    NSString *about=[NSString stringWithFormat:@"© 2026 9hao.maker（GitHub @starxxy）\n个人非商业免费，商用须取得书面授权。\n仅限可信局域网，文字为明文传输。\n\n运行日志：%@",[self logPath]];
+    paragraph(v,NSMakeRect(22,60,356,132),about,12);
+    button(v,NSMakeRect(22,20,78,32),@"使用许可",self,@selector(openLicense:));
+    button(v,NSMakeRect(104,20,88,32),@"第三方声明",self,@selector(openNotices:));
+    button(v,NSMakeRect(196,20,78,32),@"运行日志",self,@selector(logs:));
+    NSButton *ok=button(v,NSMakeRect(284,20,94,32),@"关闭",self,@selector(closeMessage:)); ok.keyEquivalent=@"\r";
     [NSApp activateIgnoringOtherApps:YES]; [w makeKeyAndOrderFront:nil];
 }
 - (void)openResource:(NSString *)name {

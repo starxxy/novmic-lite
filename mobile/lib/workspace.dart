@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'channel.dart';
 import 'devices.dart';
+import 'log.dart';
 export 'channel.dart';
 export 'devices.dart';
 
@@ -79,6 +80,7 @@ class Workspace extends ChangeNotifier {
     _saved = saved;
     auto = settings.getBool('auto_send_enabled') ?? true;
     enter = settings.getBool('auto_enter_enabled') ?? false;
+    AppLog.info('storage', 'loaded ${saved.entries.length} saved computers');
     for (final h in saved.entries.values) {
       _open(h);
     }
@@ -98,19 +100,37 @@ class Workspace extends ChangeNotifier {
   }
 
   Future<bool> pair(Host h) async {
-    if (!_live || _saved == null) return false;
+    final routes = h.routes.length;
+    if (!_live || _saved == null) {
+      AppLog.warn(
+          'pair',
+          'skipped: visible=$_visible disposed=$_disposed saved=${_saved != null}');
+      return false;
+    }
     _pending?.stop();
     final check = Channel(h, () {}, timeout);
     _pending = check;
+    AppLog.info('pair', 'verify started routes=$routes port=${h.port}');
     try {
-      if (!await check
-              .start(once: true)
-              .timeout(const Duration(seconds: 16), onTimeout: () => false) ||
-          !_live ||
-          check != _pending) return false;
+      final ok = await check
+          .start(once: true)
+          .timeout(const Duration(seconds: 16), onTimeout: () => false);
+      if (!ok) {
+        AppLog.warn('pair', 'verify failed routes=$routes port=${h.port}');
+        return false;
+      }
+      if (!_live) {
+        AppLog.warn('pair', 'verify interrupted: workspace left foreground');
+        return false;
+      }
+      if (check != _pending) {
+        AppLog.warn('pair', 'verify superseded by another request');
+        return false;
+      }
       _saved!.add(h);
       _open(h);
       await select(h.pin);
+      AppLog.info('pair', 'success');
       return true;
     } finally {
       check.stop();
@@ -183,12 +203,14 @@ class Workspace extends ChangeNotifier {
   void lifecycle(AppLifecycleState value) {
     if (_disposed) return;
     if (value == AppLifecycleState.resumed) {
+      AppLog.info('lifecycle', 'resumed');
       _visible = true;
       for (final c in peers.values) {
         if (c.phase == Phase.offline) unawaited(c.start());
       }
     } else if (value == AppLifecycleState.paused ||
         value == AppLifecycleState.detached) {
+      AppLog.info('lifecycle', '${value.name}: pausing connections');
       _visible = false;
       _debounce?.cancel();
       _pending?.stop();
@@ -294,7 +316,9 @@ class Workspace extends ChangeNotifier {
     }
     final draft = textController.text;
     if (draft.isEmpty) {
-      return Future.value(!scheduled && pc.send({'type': 'press_enter'}));
+      final sent = !scheduled && pc.send({'type': 'press_enter'});
+      if (!sent) AppLog.warn('send', 'press_enter was not sent');
+      return Future.value(sent);
     }
     if (draft.trim().isEmpty) return Future.value(false);
     final generation = _revision;
@@ -328,7 +352,10 @@ class Workspace extends ChangeNotifier {
     Future<bool> step(Json command) async {
       final retry = _unsure;
       if (retry != null &&
-          !command.entries.every((e) => retry[e.key] == e.value)) return false;
+          !command.entries.every((e) => retry[e.key] == e.value)) {
+        AppLog.warn('delivery', 'retry state mismatch');
+        return false;
+      }
       final message =
           retry ?? {'request_id': ticket(), 'type': 'text', ...command};
       final ok = await pc.write(message);

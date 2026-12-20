@@ -35,6 +35,21 @@ void main() {
     expect(find.byType(SelectableText), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('diagnostic log page reachable', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const LiteApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('更多功能'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('关于 novmic Lite'));
+    await tester.tap(find.text('关于 novmic Lite'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('运行日志'));
+    await tester.pumpAndSettle();
+    expect(find.text('复制日志'), findsOneWidget);
+    expect(find.text('清空'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
   for (final size in [
     const Size(320, 540),
     const Size(360, 318),

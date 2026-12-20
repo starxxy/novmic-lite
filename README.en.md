@@ -49,12 +49,22 @@ See the [English illustrated guide](https://starxxy.github.io/novmic-lite/en.htm
 
 Open the [latest GitHub release](https://github.com/starxxy/novmic-lite/releases/latest) for:
 
-- `novmic-Lite-Setup-v3.0.3.exe`
-- `novmic-Lite-windows-x64-v3.0.3.zip`
-- `novmic-Lite-macOS-arm64-v3.0.3.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.3.dmg`
-- `novmic-Lite-android-v3.0.3.apk`
-- `SHA256SUMS-github-v3.0.3.txt`
+- `novmic-Lite-Setup-v3.0.4.exe`
+- `novmic-Lite-windows-x64-v3.0.4.zip`
+- `novmic-Lite-macOS-arm64-v3.0.4.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.4.dmg`
+- `novmic-Lite-android-v3.0.4.apk`
+- `SHA256SUMS-github-v3.0.4.txt`
+
+## Diagnostics
+
+On Android, open **About → Logs** to view, copy or clear logs. On Windows, open **Logs** from the tray menu; on macOS, open it from the menu bar. Both desktop About dialogs also show the log path.
+
+- Windows: `%LOCALAPPDATA%\novmic-lite\logs\novmic-lite.log`
+- macOS: `~/Library/Application Support/novmic-lite/logs/novmic-lite.log`
+- Android: `files/logs/novmic-lite.log` in the app-specific directory
+
+Logs contain only lifecycle, network, pairing-verification and delivery-status metadata. They never include typed or clipboard text, pairing codes, keys, nonces or authentication proofs. Logs rotate at 512 KiB, keeping the active file and two older files.
 
 ## Verified scope
 
