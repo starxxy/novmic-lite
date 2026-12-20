@@ -15,7 +15,21 @@ uintptr_t nm_focus(void) {
     AXUIElementSetMessagingTimeout(system, 0.35);
     AXError err = AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute, &field);
     CFRelease(system);
-    if (err != kAXErrorSuccess || !field) return 0;
+    // Some apps (notably Electron/Chromium shells and sandboxed text controls)
+    // do not expose a focused AX element even though their front window accepts
+    // Cmd+V.  Clipboard delivery must still work in those apps.  Fall back to
+    // the frontmost application PID and let the paste event target that app.
+    if (err != kAXErrorSuccess || !field) {
+        NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+        pid_t pid = front.processIdentifier;
+        if (pid <= 0 || pid == getpid()) return 0;
+        if (owner != pid) {
+            if (previous) { CFRelease(previous); previous = NULL; }
+            owner = pid;
+            generation++;
+        }
+        return generation;
+    }
     pid_t pid = 0;
     AXUIElementGetPid((AXUIElementRef)field, &pid);
     AXUIElementCopyAttributeValue((AXUIElementRef)field, kAXSubroleAttribute, &subrole);
@@ -66,14 +80,6 @@ static void nm_init_pb_lock(void) {
     dispatch_once(&once, ^{
         nm_pb_lock = [[NSLock alloc] init];
     });
-}
-
-static bool nm_has_newline(NSString *s) {
-    for (NSUInteger i = 0; i < s.length; i++) {
-        unichar c = [s characterAtIndex:i];
-        if (c == '\r' || c == '\n') return true;
-    }
-    return false;
 }
 
 static NSString *nm_normalize_lf(NSString *s) {
@@ -208,30 +214,10 @@ static bool nm_write_multiline(uintptr_t focus, bool clear, size_t back, NSStrin
 bool nm_write(uintptr_t focus, bool clear, size_t back, const void *bytes, size_t len, bool enter) {
     @autoreleasepool {
         NSString *s = decoded(bytes,len);
-        CGEventFlags modifiers = kCGEventFlagMaskShift | kCGEventFlagMaskControl | kCGEventFlagMaskAlternate | kCGEventFlagMaskCommand;
-        if (!s || !focus || focus != nm_focus() || (CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState) & modifiers)) return false;
-        if (nm_has_newline(s)) {
-            return nm_write_multiline(focus, clear, back, s, enter);
-        }
-        if (clear && !key(0,kCGEventFlagMaskCommand,NULL,0)) return false;
-        for (size_t i=0; i<back; i++) {
-            if (i && i%32==0 && nm_focus()!=focus) return false;
-            if (!key(51,0,NULL,0)) return false;
-            if (i%16==15) usleep(3000);
-        }
-        for (NSUInteger i=0; i<s.length;) {
-            if (nm_focus()!=focus) return false;
-            UniChar buf[20];
-            NSUInteger n = 0;
-            while (n < 20 && i + n < s.length) {
-                unichar c = [s characterAtIndex:i + n];
-                if (n == 19 && CFStringIsSurrogateHighCharacter(c)) break;
-                buf[n++] = c;
-            }
-            if (!n || !key(0,0,buf,n)) return false;
-            i+=n;
-            if (i%160==0) usleep(1000);
-        }
-        return !enter || (nm_focus()==focus && key(36,0,NULL,0));
+        // Always use the clipboard path.  It supports Chinese, emoji, newlines,
+        // Electron inputs, browser editors, Agent clients, and WeChat uniformly.
+        // nm_write_multiline snapshots and restores the user's clipboard.
+        if (!s) return false;
+        return nm_write_multiline(focus, clear, back, s, enter);
     }
 }
