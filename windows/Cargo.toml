@@ -1,6 +1,6 @@
 [package]
 name="novmic-lite"
-version="3.0.4"
+version="3.0.6"
 edition="2024"
 authors=["9hao.maker"]
 license-file="../LICENSE.txt"
@@ -28,5 +28,4 @@ winresource="0.1"
 [profile.release]
 strip=true
 opt-level="s"
-
 

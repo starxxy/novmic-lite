@@ -49,7 +49,7 @@ class _ManualState extends State<Manual> {
       });
       if (!await confirmHost(context, host, widget.desk) || !mounted) return;
       final success = await widget.desk.pair(host);
-      if (!mounted) return;
+      if (!mounted || success == null) return;
       if (success) {
         Navigator.pop(context);
         return;
@@ -131,7 +131,7 @@ class About extends StatelessWidget {
           Center(child: Image.asset('assets/mark.png', width: 76)),
           const SizedBox(height: 12),
           const Center(
-              child: Text('novmic Lite  3.0.4',
+              child: Text('novmic Lite  3.0.6',
                   style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold))),
           const SizedBox(height: 6),
           const Text('© 2026 9hao.maker  ·  GitHub @starxxy',
@@ -163,7 +163,7 @@ class About extends StatelessWidget {
                     onTap: () => showLicensePage(
                         context: context,
                         applicationName: 'novmic Lite',
-                        applicationVersion: '3.0.4'))
+                        applicationVersion: '3.0.6'))
               ]))
         ])));
   }

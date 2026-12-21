@@ -16,13 +16,13 @@ pub struct NetworkAddress {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(not(windows), allow(dead_code))]
+#[allow(dead_code)]
 pub struct SavedChoice {
     pub name: String,
     pub ip: Option<Ipv4Addr>,
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[allow(dead_code)]
 impl SavedChoice {
     pub fn parse(text: &str) -> Option<Self> {
         let value: Value = serde_json::from_str(text).ok()?;
@@ -45,7 +45,7 @@ impl SavedChoice {
     }
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[allow(dead_code)]
 fn priority(network: &NetworkAddress) -> u8 {
     let subnet = if network.ip.octets()[0] == 192 && network.ip.octets()[1] == 168 {
         0
@@ -57,7 +57,7 @@ fn priority(network: &NetworkAddress) -> u8 {
     (if network.is_virtual { 3 } else { 0 }) + subnet
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[allow(dead_code)]
 pub fn sort_networks(networks: &mut [NetworkAddress]) {
     networks.sort_by_cached_key(|network| {
         (
@@ -70,7 +70,7 @@ pub fn sort_networks(networks: &mut [NetworkAddress]) {
     });
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[allow(dead_code)]
 pub fn choose<'a>(
     networks: &'a [NetworkAddress],
     current: Option<&NetworkAddress>,
@@ -106,10 +106,15 @@ pub fn choose<'a>(
 pub fn list() -> Vec<NetworkAddress> {
     let mut networks = platform_list();
     let mut seen = HashSet::new();
-    networks.retain(|network| network.ip.is_private() && seen.insert(network.ip));
-    #[cfg(windows)]
+    networks.retain(|network| is_supported(network.ip) && seen.insert(network.ip));
     sort_networks(&mut networks);
     networks
+}
+
+pub fn is_supported(ip: Ipv4Addr) -> bool {
+    ip.is_private()
+        || ip.octets()[0] == 169 && ip.octets()[1] == 254
+        || ip.octets()[0] == 100 && (64..=127).contains(&ip.octets()[1])
 }
 
 #[cfg(windows)]
@@ -315,17 +320,33 @@ fn platform_list() -> Vec<NetworkAddress> {
         .unwrap_or_default()
         .into_iter()
         .filter_map(|adapter| match adapter.ip() {
-            std::net::IpAddr::V4(ip) => Some(NetworkAddress {
-                ip,
-                name: adapter.name,
-                description: String::new(),
-                index: adapter.index.unwrap_or_default(),
-                is_virtual: false,
-                metric: 0,
-            }),
+            std::net::IpAddr::V4(ip) => {
+                let name = adapter.name;
+                let is_virtual = is_virtual_adapter(&name);
+                Some(NetworkAddress {
+                    ip,
+                    name,
+                    description: String::new(),
+                    index: adapter.index.unwrap_or_default(),
+                    is_virtual,
+                    metric: 0,
+                })
+            }
             std::net::IpAddr::V6(_) => None,
         })
         .collect()
+}
+
+#[cfg(not(windows))]
+fn is_virtual_adapter(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    [
+        "utun", "tun", "tap", "ppp", "ipsec", "gif", "stf", "bridge", "awdl", "llw", "anpi",
+        "vmenet", "feth", "vmnet", "vboxnet", "docker", "tailscale", "zerotier", "wg", "zt",
+        "lo", "ap",
+    ]
+    .iter()
+    .any(|prefix| name == *prefix || name.starts_with(prefix))
 }
 
 #[cfg(test)]
@@ -407,7 +428,7 @@ mod tests {
         let mut ips = HashSet::new();
         let mut previous = 0;
         for network in &networks {
-            assert!(network.ip.is_private());
+            assert!(is_supported(network.ip));
             assert!(ips.insert(network.ip));
             let current = priority(network);
             assert!(current >= previous);
@@ -419,5 +440,13 @@ mod tests {
         {
             assert_eq!(networks.first(), Some(first_physical_192));
         }
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn virtual_adapter_names_are_flagged() {
+        assert!(is_virtual_adapter("utun3"));
+        assert!(is_virtual_adapter("awdl0"));
+        assert!(!is_virtual_adapter("en0"));
     }
 }

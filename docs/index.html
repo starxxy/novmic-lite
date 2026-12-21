@@ -48,7 +48,7 @@
 </p>
 <div class="hero-actions">
 <a class="button button-primary" href="https://github.com/starxxy/novmic-lite/releases/latest">
-下载 3.0.4
+下载 3.0.6
 
 </a>
 <a class="button button-secondary" href="#guide">
@@ -258,7 +258,8 @@ Android → macOS 实际端到端输入结果
 </p>
 </div>
 <ul class="security-facts">
-<li><strong>TCP 9757</strong>桌面端监听端口</li>
+<li><strong>TCP 9757</strong>连接与下载</li>
+<li><strong>UDP 9757</strong>换网后发现已配对的电脑</li>
 <li><strong>12 位</strong>一次性核对配对码</li>
 <li><strong>Rust</strong>Windows 与 macOS 共用通信核心</li>
 <li><strong>Local</strong>无需云端账号</li>
@@ -283,26 +284,26 @@ Windows 安装器与两个 macOS DMG 都携带同一份 Android APK。GitHub Rel
 <article>
 <p class="platform-tag">WINDOWS</p>
 <h3>Windows 10/11 安装版</h3>
-<p><code>novmic-Lite-Setup-v3.0.4.exe</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-Setup-v3.0.4.exe">下载 Windows 安装包</a>
+<p><code>novmic-Lite-Setup-v3.0.6.exe</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-Setup-v3.0.6.exe">下载 Windows 安装包</a>
 </article>
 <article>
 <p class="platform-tag">APPLE SILICON</p>
 <h3>macOS Apple Silicon</h3>
-<p><code>novmic-Lite-macOS-arm64-v3.0.4.dmg</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-macOS-arm64-v3.0.4.dmg">下载 Apple Silicon DMG</a>
+<p><code>novmic-Lite-macOS-arm64-v3.0.6.dmg</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-macOS-arm64-v3.0.6.dmg">下载 Apple Silicon DMG</a>
 </article>
 <article>
 <p class="platform-tag">INTEL MAC</p>
 <h3>macOS Intel</h3>
-<p><code>novmic-Lite-macOS-x86_64-v3.0.4.dmg</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-macOS-x86_64-v3.0.4.dmg">下载 Intel DMG</a>
+<p><code>novmic-Lite-macOS-x86_64-v3.0.6.dmg</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-macOS-x86_64-v3.0.6.dmg">下载 Intel DMG</a>
 </article>
 <article>
 <p class="platform-tag">ANDROID</p>
 <h3>Android 6 及以上</h3>
-<p><code>novmic-Lite-android-v3.0.4.apk</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-android-v3.0.4.apk">下载 Android APK</a>
+<p><code>novmic-Lite-android-v3.0.6.apk</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-android-v3.0.6.apk">下载 Android APK</a>
 </article>
 </div>
 <p class="signing-note">
@@ -323,6 +324,7 @@ Windows 安装器与两个 macOS DMG 都携带同一份 Android APK。GitHub Rel
 <details>
 <summary>扫码失败怎么办</summary>
 <p>确认手机与电脑互访 TCP 9757。可在 Android“更多功能”中选择相册识别，或手动输入电脑当前显示的地址、端口和 12 位配对码。</p>
+<p>两端升级到 3.0.6 后，手机会在同一局域网内自动查找换了 IP 的电脑。若网络禁止广播或启用了设备隔离，请检查网络设置。旧地址不可用时也可重新扫码。</p>
 </details>
 <details>
 <summary>macOS 为什么需要在辅助功能中授权</summary>

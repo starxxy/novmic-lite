@@ -45,18 +45,20 @@ Windows 安装器和两个 macOS DMG 都携带同一份正式 Android APK。GitH
 2. **手机配对。** 电脑点“配对手机”，Android 点“扫码连接”，核对电脑名称和 12 位配对码。
 3. **输入到光标。** 先点进电脑目标输入框，再在手机输入文字。电脑确认写入后，手机显示发送回执。
 
+**换网后自动重连。** 手机和电脑都升级到 3.0.6 后，在同一可信局域网内，手机会在网络恢复或连接失败时通过 UDP 9757 重新查找已配对的电脑。通过双向验证后，手机会记住新地址。旧版电脑端或禁止广播的网络仍可通过已保存的地址连接。若地址已变且无法发现，请检查访客网络隔离和防火墙，或重新扫码。扫码和相册识别会等待应用回到前台再验证。
+
 完整操作步骤、真实截图、方框和箭头说明见[中文图文指南](https://starxxy.github.io/novmic-lite/)。
 
 ## 下载
 
 打开 [GitHub Release](https://github.com/starxxy/novmic-lite/releases/latest) 下载：
 
-- `novmic-Lite-Setup-v3.0.4.exe`
-- `novmic-Lite-windows-x64-v3.0.4.zip`
-- `novmic-Lite-macOS-arm64-v3.0.4.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.4.dmg`
-- `novmic-Lite-android-v3.0.4.apk`
-- `SHA256SUMS-github-v3.0.4.txt`
+- `novmic-Lite-Setup-v3.0.6.exe`
+- `novmic-Lite-windows-x64-v3.0.6.zip`
+- `novmic-Lite-macOS-arm64-v3.0.6.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.6.dmg`
+- `novmic-Lite-android-v3.0.6.apk`
+- `SHA256SUMS-github-v3.0.6.txt`
 
 ## 诊断日志
 

@@ -1,15 +1,15 @@
 #!/bin/bash
 # Copyright © 2026 9hao.maker. See LICENSE.txt.
-# 在 Mac 上原生构建 novmic Lite 3.0.4，分别生成 arm64 与 x86_64 两个 DMG。
-# 用法：macos/build.sh <已签名的 novmic-Lite-android-v3.0.4.apk> <输出目录>
+# 在 Mac 上原生构建 novmic Lite 3.0.6，分别生成 arm64 与 x86_64 两个 DMG。
+# 用法：macos/build.sh <已签名的 novmic-Lite-android-v3.0.6.apk> <输出目录>
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MAC="$ROOT/macos"
-APK="${1:?用法：build.sh <novmic-Lite-android-v3.0.4.apk> <输出目录>}"
-OUT="${2:?用法：build.sh <novmic-Lite-android-v3.0.4.apk> <输出目录>}"
-APK_NAME="novmic-Lite-android-v3.0.4.apk"
-APK_SHA="b28f01fc8836b45ffbfadc153b0c00076c3fdff5c8121f11bd0d223fbfe2aa1c"
+APK="${1:?用法：build.sh <novmic-Lite-android-v3.0.6.apk> <输出目录>}"
+OUT="${2:?用法：build.sh <novmic-Lite-android-v3.0.6.apk> <输出目录>}"
+APK_NAME="novmic-Lite-android-v3.0.6.apk"
+APK_SHA="a99359999ec6fb8daf57df784e3294e88af24afea3d5cac1bf9e55fd24998b5c"
 BUNDLE_ID="com.novamic.lite.mac"
 MIN_OS="13.0"
 ARCHES=(arm64 x86_64)
@@ -57,7 +57,7 @@ for arch in "${ARCHES[@]}"; do
   link_arch "$arch"
   stage="$OUT/.stage-$arch"
   app="$stage/novmic Lite.app"
-  dmg="$OUT/novmic-Lite-macOS-$arch-v3.0.4.dmg"
+  dmg="$OUT/novmic-Lite-macOS-$arch-v3.0.6.dmg"
   rm -rf "$stage"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   cp "$MAC/Info.plist" "$app/Contents/Info.plist"

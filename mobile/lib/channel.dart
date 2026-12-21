@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'devices.dart';
 import 'log.dart';
 
+part 'discovery.dart';
+
 String ticket() {
   final random = Random.secure();
   return base64UrlEncode(List<int>.generate(24, (_) => random.nextInt(256)));
@@ -63,7 +65,9 @@ String _errorLabel(Object error) {
 // One socket and one outstanding write per computer. Retiring a session closes
 // its stream, even when the connection finishes after a lifecycle transition.
 class Channel {
-  Channel(this.host, this.changed, this.timeout);
+  Channel(this.host, this.changed, this.timeout, {LanDiscovery? discovery})
+      : _discovery = discovery ?? LanDiscovery();
+  final LanDiscovery _discovery;
   final Host host;
   void Function() changed;
   final Duration timeout;
@@ -71,6 +75,7 @@ class Channel {
   bool enabled = false;
   bool get ready => phase == Phase.online && enabled;
   int _version = 0, _failures = 0;
+  bool _verifying = false;
   HttpClient? _client;
   WebSocket? _connection;
   Timer? _retry;
@@ -88,21 +93,53 @@ class Channel {
 
   void stop() {
     _version++;
+    _discovery.cancel();
     _retry?.cancel();
     _disconnect();
     phase = Phase.offline;
   }
 
-  Future<bool> start({bool once = false}) async {
+  // A successful pairing is already a live authenticated session.
+  void adopt(void Function() onChanged) {
+    _verifying = false;
+    changed = onChanged;
+  }
+
+  Future<bool> start({bool once = false, bool discover = false}) {
+    _failures = 0;
+    return _connect(once: once, discover: discover);
+  }
+
+  Future<bool> _connect({bool once = false, required bool discover}) async {
     stop();
+    _verifying = once;
     final version = _version;
     phase = Phase.dialing;
     final routes = host.routes.toList();
-    AppLog.info(
-        'channel',
+    AppLog.info('channel',
         'connecting routes=${routes.length} port=${host.port} once=$once');
     changed();
-    for (final ip in routes) {
+    final tried = <String>{};
+    final sinceProbe = Stopwatch();
+    while (routes.isNotEmpty || !sinceProbe.isRunning) {
+      // Probe before a retry or after the first direct failure. During a
+      // long list of stale routes, give a newly bound desktop another chance.
+      if ((discover || tried.isNotEmpty) &&
+          (!sinceProbe.isRunning || sinceProbe.elapsed.inSeconds >= 3)) {
+        sinceProbe
+          ..reset()
+          ..start();
+        final fresh = await _discovery.find(host);
+        if (version != _version) return false;
+        if (fresh != null && !tried.contains(fresh)) {
+          routes
+            ..remove(fresh)
+            ..insert(0, fresh);
+        }
+      }
+      if (routes.isEmpty) break;
+      final ip = routes.removeAt(0);
+      tried.add(ip);
       if (version != _version) {
         AppLog.info('channel', 'attempt cancelled before route=$ip');
         return false;
@@ -118,7 +155,8 @@ class Channel {
             await WebSocket.connect(address.toString(), customClient: client)
                 .timeout(const Duration(seconds: 4));
         if (version != _version) {
-          AppLog.info('channel', 'attempt cancelled after socket connect route=$ip');
+          AppLog.info(
+              'channel', 'attempt cancelled after socket connect route=$ip');
           await ws.close();
           return false;
         }
@@ -144,29 +182,28 @@ class Channel {
         host.routes
           ..remove(ip)
           ..insert(0, ip);
+        if (host.routes.length > 16) host.routes.removeLast();
         if (hello['name'] is String) host.name = hello['name'] as String;
         ws.pingInterval = const Duration(seconds: 15);
         enabled = hello['sync_enabled'] != false;
         phase = Phase.online;
         _failures = 0;
-        AppLog.info(
-            'channel',
+        AppLog.info('channel',
             'connected route=$ip port=${host.port} sync_enabled=$enabled');
         changed();
-        unawaited(_receive(stream, version, once));
+        unawaited(_receive(stream, version));
         return true;
       } catch (error) {
         if (version != _version) {
           AppLog.info('channel', 'attempt cancelled during $stage route=$ip');
           return false;
         }
-        AppLog.warn(
-            'channel',
+        AppLog.warn('channel',
             'attempt failed route=$ip port=${host.port} stage=$stage error=${_errorLabel(error)}');
         _disconnect();
       }
     }
-    _dropped(version, once);
+    _dropped(version);
     return false;
   }
 
@@ -175,24 +212,24 @@ class Channel {
     return jsonDecode(raw) as Json;
   }
 
-  void _dropped(int version, bool once) {
+  void _dropped(int version) {
     if (version != _version) return;
     stop();
     final route = host.routes.isEmpty ? '?' : host.routes.first;
-    if (!once) {
+    if (!_verifying) {
       final delay = min(30, 1 << min(5, _failures));
       _failures++;
-      AppLog.warn(
-          'channel', 'disconnected route=$route port=${host.port}; retry_in=${delay}s');
-      _retry = Timer(Duration(seconds: delay), () => start());
+      AppLog.warn('channel',
+          'disconnected route=$route port=${host.port}; retry_in=${delay}s');
+      _retry = Timer(Duration(seconds: delay), () => _connect(discover: true));
     } else {
-      AppLog.info('channel', 'verification attempt ended route=$route port=${host.port}');
+      AppLog.info('channel',
+          'verification attempt ended route=$route port=${host.port}');
     }
     changed();
   }
 
-  Future<void> _receive(
-      StreamIterator<dynamic> stream, int version, bool once) async {
+  Future<void> _receive(StreamIterator<dynamic> stream, int version) async {
     try {
       while (await stream.moveNext() && version == _version) {
         final data = _decode(stream.current);
@@ -218,7 +255,7 @@ class Channel {
         AppLog.warn('channel', 'receive error: ${_errorLabel(error)}');
       }
     } finally {
-      _dropped(version, once);
+      _dropped(version);
       await stream.cancel();
     }
   }
@@ -236,7 +273,9 @@ class Channel {
 
   Future<bool?> write(Json data) async {
     if (_request != null) return false;
-    final job = (id: data['request_id'] as String, result: Completer<bool?>());
+    final requestId = data['request_id'];
+    if (requestId is! String || requestId.isEmpty) return false;
+    final job = (id: requestId, result: Completer<bool?>());
     _request = job;
     try {
       if (!send(data)) return false;

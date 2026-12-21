@@ -85,7 +85,9 @@ fn rotate(dir: &Path) {
             dir.join(format!("{FILE_NAME}.{}", index - 1))
         };
         if source.exists() {
-            let _ = fs::remove_file(&target);
+            if index == MAX_BACKUPS {
+                let _ = fs::remove_file(&target);
+            }
             let _ = fs::rename(&source, &target);
         }
     }
@@ -100,6 +102,10 @@ pub fn redact(input: &str) -> String {
     let is_digit = |byte: u8| byte.is_ascii_digit();
     let mut index = 0;
     while index < bytes.len() {
+        if output.chars().count() >= 600 {
+            output.push('…');
+            break;
+        }
         let rest = &bytes[index..];
         let digit_run = rest.iter().take_while(|byte| is_digit(**byte)).count();
         if digit_run == 12
@@ -111,7 +117,7 @@ pub fn redact(input: &str) -> String {
             continue;
         }
         let hex_run = rest.iter().take_while(|byte| is_hex(**byte)).count();
-        if hex_run >= 32
+        if hex_run >= 16
             && (index == 0 || !is_hex(bytes[index - 1]))
             && (index + hex_run == bytes.len() || !is_hex(bytes[index + hex_run]))
         {

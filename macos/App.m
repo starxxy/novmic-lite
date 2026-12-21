@@ -16,9 +16,11 @@ static NSString *const architecture = @"macOS";
 
 static NSDictionary *state(NSUInteger index, uint8_t mode) {
     char *json = nm_state(index,mode);
+    if (!json) return @{};
     NSData *data = [NSData dataWithBytes:json length:strlen(json)];
     nm_free(json);
-    return [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+    id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+    return [object isKindOfClass:[NSDictionary class]] ? object : @{};
 }
 static NSTextField *label(NSView *view, NSRect rect, NSString *text, CGFloat size, NSFontWeight weight) {
     NSTextField *t=[NSTextField labelWithString:text]; t.frame=rect;
@@ -35,6 +37,9 @@ static NSWindow *window(NSString *title, CGFloat width, CGFloat height) {
     w.title=title; w.releasedWhenClosed=NO; w.backgroundColor=NSColor.controlBackgroundColor;
     [w center]; return w;
 }
+static NSString *appVersion(void) {
+    return [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
+}
 static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat size) {
     NSTextField *t=[NSTextField wrappingLabelWithString:text]; t.frame=rect;
     t.font=[NSFont systemFontOfSize:size]; t.selectable=YES; [view addSubview:t]; return t;
@@ -50,6 +55,7 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     NSUInteger n=self.modules; if(!n || self.bits.length!=n*n) return;
     CGFloat scale=self.window.backingScaleFactor;
     CGFloat unit=floor(self.bounds.size.width*scale/(n+8))/scale;
+    if(unit<1/scale) unit=1/scale;
     CGFloat start=floor((self.bounds.size.width-unit*n)*scale/2)/scale;
     [NSColor.blackColor setFill];
     for(NSUInteger i=0;i<n*n;i++) if([self.bits characterAtIndex:i]=='1')
@@ -80,7 +86,8 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     NSBundle *bundle=NSBundle.mainBundle;
     NSString *home=[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/novmic-lite"];
     NSString *name=NSHost.currentHost.localizedName ?: @"Mac";
-    char *error=nm_start(home.UTF8String,bundle.resourcePath.UTF8String,name.UTF8String);
+    NSString *resourcePath = bundle.resourcePath ?: bundle.bundlePath ?: @"";
+    char *error=nm_start(home.UTF8String,resourcePath.UTF8String,name.UTF8String);
     if(error){NSString *reason=[NSString stringWithUTF8String:error]; nm_free(error);
         [self message:@"无法启动 novmic Lite" detail:[reason stringByAppendingString:@"\n\n请检查是否已在菜单栏运行。"] close:@selector(quit:)];
         return;}
@@ -112,13 +119,13 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     pair=button(v,NSMakeRect(170,37,154,36),@"配对手机",self,@selector(pair:)); pair.keyEquivalent=@"\r";
     permission=button(v,NSMakeRect(12,8,312,24),@"",self,@selector(authorize:));
     permission.bordered=NO; permission.font=[NSFont systemFontOfSize:12];
-    sheet=window(@"配对手机",296,350); v=sheet.contentView;
-    heading=label(v,NSMakeRect(8,313,280,21),@"",14,NSFontWeightSemibold); heading.alignment=NSTextAlignmentCenter;
-    qr=[[MatrixView alloc] initWithFrame:NSMakeRect(38,87,220,220)]; [v addSubview:qr];
-    detail=label(v,NSMakeRect(8,60,280,21),@"",15,NSFontWeightMedium); detail.alignment=NSTextAlignmentCenter;
-    caption=label(v,NSMakeRect(8,40,280,18),@"",12,NSFontWeightRegular); caption.alignment=NSTextAlignmentCenter;
+    sheet=window(@"配对手机",356,432); v=sheet.contentView;
+    heading=label(v,NSMakeRect(8,396,340,21),@"",14,NSFontWeightSemibold); heading.alignment=NSTextAlignmentCenter;
+    qr=[[MatrixView alloc] initWithFrame:NSMakeRect(28,92,300,300)]; [v addSubview:qr];
+    detail=label(v,NSMakeRect(8,66,340,21),@"",15,NSFontWeightMedium); detail.alignment=NSTextAlignmentCenter;
+    caption=label(v,NSMakeRect(8,44,340,18),@"",12,NSFontWeightRegular); caption.alignment=NSTextAlignmentCenter;
     caption.textColor=NSColor.secondaryLabelColor;
-    copyLink=button(v,NSMakeRect(66,5,164,34),@"",self,@selector(copyLink:));
+    copyLink=button(v,NSMakeRect(96,8,164,34),@"",self,@selector(copyLink:));
     [self refresh:nil]; [self show:nil];
     [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(refresh:) userInfo:nil repeats:YES];
 }
@@ -136,7 +143,7 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     permission.title=trusted?@"已授权辅助功能 · 请点入目标输入框":@"开启辅助功能以接收文字  ›";
     permission.contentTintColor=trusted?NSColor.secondaryLabelColor:NSColor.systemBlueColor;
     if(!sheet.visible){ lastQR=nil;shareText=nil;qr.bits=nil;detail.stringValue=@"";return; }
-    NSString *key=[NSString stringWithFormat:@"%d/%@/%@",mode,currentAddress,s[@"count"]];
+    NSString *key=[NSString stringWithFormat:@"%d/%@/%@/%@",mode,currentAddress,s[@"count"],s[@"ips"]];
     if([lastQR isEqualToString:key])return;
     lastQR=key; s=state(index,mode);
     BOOL pairing=mode==1;
@@ -144,7 +151,7 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     heading.stringValue=pairing?@"用 novmic Lite 扫码连接":@"用手机浏览器扫码下载";
     qr.bits=s[@"bits"]; qr.modules=[s[@"width"] unsignedIntegerValue]; [qr setNeedsDisplay:YES];
     shareText=pairing?s[@"pin"]:s[@"url"];
-    detail.stringValue=qr.bits?(pairing?[@"配对码  " stringByAppendingString:shareText]:@"Android · 3.0.4"):@"当前没有可用地址";
+    detail.stringValue=qr.bits?(pairing && shareText.length?[@"配对码  " stringByAppendingString:shareText]:[@"Android · " stringByAppendingString:appVersion()]):@"当前没有可用地址";
     caption.stringValue=s[@"address"] ?: @"检查局域网连接后重试";
     copyLink.title=pairing?@"复制配对码":@"复制下载链接"; copyLink.enabled=shareText!=nil;
 }
@@ -176,22 +183,28 @@ static NSTextField *paragraph(NSView *view, NSRect rect, NSString *text, CGFloat
     }
 }
 - (void)menuWillOpen:(NSMenu *)menu {
+    if (@available(macOS 13.0, *)) {
     SMAppServiceStatus s=SMAppService.mainAppService.status;
     login.state=s==SMAppServiceStatusEnabled?NSControlStateValueOn:NSControlStateValueOff;
     login.title=s==SMAppServiceStatusRequiresApproval?@"登录时启动（待批准）":@"登录时启动";
+    }
 }
 - (void)login:(id)sender {
+    if (@available(macOS 13.0, *)) {
     SMAppService *service=SMAppService.mainAppService; NSError *err=nil;
     if(service.status==SMAppServiceStatusEnabled) [service unregisterAndReturnError:&err];
     else if(service.status!=SMAppServiceStatusRequiresApproval) [service registerAndReturnError:&err];
     if(service.status==SMAppServiceStatusRequiresApproval) [SMAppService openSystemSettingsLoginItems];
     else if(err) [self message:@"请将应用移入“应用程序”后重试" detail:err.localizedDescription close:@selector(closeMessage:)];
+    } else {
+        [self message:@"系统版本过低" detail:@"登录时启动需要 macOS 13 或更高版本。" close:@selector(closeMessage:)];
+    }
 }
 - (void)about:(id)sender {
     NSWindow *w=window(@"关于 novmic Lite",400,280); NSView *v=w.contentView;
     NSImageView *logo=[NSImageView imageViewWithImage:NSApp.applicationIconImage];
     logo.frame=NSMakeRect(22,208,48,48); [v addSubview:logo];
-    label(v,NSMakeRect(84,230,290,24),@"novmic Lite  3.0.4",17,NSFontWeightSemibold);
+    label(v,NSMakeRect(84,230,290,24),[@"novmic Lite  " stringByAppendingString:appVersion()],17,NSFontWeightSemibold);
     label(v,NSMakeRect(84,208,290,20),architecture,12,NSFontWeightRegular).textColor=NSColor.secondaryLabelColor;
     NSString *about=[NSString stringWithFormat:@"© 2026 9hao.maker（GitHub @starxxy）\n个人非商业免费，商用须取得书面授权。\n仅限可信局域网，文字为明文传输。\n\n运行日志：%@",[self logPath]];
     paragraph(v,NSMakeRect(22,60,356,132),about,12);

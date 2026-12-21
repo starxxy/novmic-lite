@@ -49,7 +49,7 @@ Use your phone keyboard or voice input and send text straight to the active fiel
 <div class="hero-actions">
 <a class="button button-primary" href="https://github.com/starxxy/novmic-lite/releases/latest">
 
-Download 3.0.4
+Download 3.0.6
 </a>
 <a class="button button-secondary" href="#guide">
 
@@ -258,7 +258,8 @@ Pairing performs mutual authentication. Text bodies, pairing pages and APK downl
 </p>
 </div>
 <ul class="security-facts">
-<li><strong>TCP 9757</strong>Desktop listening port</li>
+<li><strong>TCP 9757</strong>Connections and downloads</li>
+<li><strong>UDP 9757</strong>Rediscovery of paired computers</li>
 <li><strong>12-digit</strong>Pairing code to compare</li>
 <li><strong>Rust</strong>Shared desktop transport core</li>
 <li><strong>Local</strong>No cloud account required</li>
@@ -283,26 +284,26 @@ The Windows installer and both macOS DMGs bundle the same Android APK. The GitHu
 <article>
 <p class="platform-tag">WINDOWS</p>
 <h3>Windows 10/11 installer</h3>
-<p><code>novmic-Lite-Setup-v3.0.4.exe</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-Setup-v3.0.4.exe">Download Windows installer</a>
+<p><code>novmic-Lite-Setup-v3.0.6.exe</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-Setup-v3.0.6.exe">Download Windows installer</a>
 </article>
 <article>
 <p class="platform-tag">APPLE SILICON</p>
 <h3>macOS Apple Silicon</h3>
-<p><code>novmic-Lite-macOS-arm64-v3.0.4.dmg</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-macOS-arm64-v3.0.4.dmg">Download Apple Silicon DMG</a>
+<p><code>novmic-Lite-macOS-arm64-v3.0.6.dmg</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-macOS-arm64-v3.0.6.dmg">Download Apple Silicon DMG</a>
 </article>
 <article>
 <p class="platform-tag">INTEL MAC</p>
 <h3>macOS Intel</h3>
-<p><code>novmic-Lite-macOS-x86_64-v3.0.4.dmg</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-macOS-x86_64-v3.0.4.dmg">Download Intel DMG</a>
+<p><code>novmic-Lite-macOS-x86_64-v3.0.6.dmg</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-macOS-x86_64-v3.0.6.dmg">Download Intel DMG</a>
 </article>
 <article>
 <p class="platform-tag">ANDROID</p>
 <h3>Android 6 and later</h3>
-<p><code>novmic-Lite-android-v3.0.4.apk</code></p>
-<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.4/novmic-Lite-android-v3.0.4.apk">Download Android APK</a>
+<p><code>novmic-Lite-android-v3.0.6.apk</code></p>
+<a class="download-link" href="https://github.com/starxxy/novmic-lite/releases/download/v3.0.6/novmic-Lite-android-v3.0.6.apk">Download Android APK</a>
 </article>
 </div>
 <p class="signing-note">
@@ -323,6 +324,7 @@ The Windows installer and both macOS DMGs bundle the same Android APK. The GitHu
 <details>
 <summary>What if scanning fails?</summary>
 <p>Make sure the phone can reach the computer on TCP 9757. In Android “More options,” import the pairing image or enter the address, port and 12-digit code shown by the computer.</p>
+<p>With 3.0.6 on both devices, the phone can find a computer after its IP changes on the same LAN. If discovery fails, check broadcast restrictions and client isolation or scan the new code.</p>
 </details>
 <details>
 <summary>Why does macOS require Accessibility permission?</summary>

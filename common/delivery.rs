@@ -62,7 +62,7 @@ impl Delivery {
                 "sync" => prior
                     .filter(|(_, s, _, _)| v["undo_text"] == *s)
                     .map(|(_, s, _, _)| delete_count(s)),
-                _ => None,
+                _ => Some(0),
             };
             if let Some(n) = back {
                 ok = send(window, false, n, body, mode == "submit" && enter);

@@ -6,7 +6,7 @@ use crate::{
     server::{APK, Hub, PORT},
     wide,
 };
-use qrcode::{Color, QrCode};
+use qrcode::{Color, EcLevel, QrCode};
 use std::{
     cell::{Cell, OnceCell, RefCell},
     fs,
@@ -114,7 +114,8 @@ impl Panel {
             ..Default::default()
         };
         let tip = wide(&format!("novmic Lite · {}", self.status()));
-        data.szTip[..tip.len()].copy_from_slice(&tip);
+        let count = tip.len().min(data.szTip.len().saturating_sub(1));
+        data.szTip[..count].copy_from_slice(&tip[..count]);
         Shell_NotifyIconW(action, &data) != 0
     }
     unsafe fn fill_network_menu(&self, menu: HMENU) {
@@ -212,8 +213,8 @@ impl Panel {
         }
     }
     unsafe fn refresh(&self, hwnd: HWND) {
-        let networks = self.hub.networks.lock().unwrap().clone();
-        let now = self.hub.ips.lock().unwrap().clone();
+        let networks = self.hub.networks.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let now = self.hub.ips.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let count = self.hub.online.load(Ordering::Relaxed);
         if *self.networks.borrow() == networks
             && *self.ips.borrow() == now
@@ -240,7 +241,7 @@ impl Panel {
     }
     unsafe fn layout(&self, hwnd: HWND, proposed: Option<RECT>) {
         let home = self.page.get() == HOME;
-        let mut bounds = self.rect(0, 0, WIDTH, if home { 144 } else { 322 });
+        let mut bounds = self.rect(0, 0, WIDTH, if home { 144 } else { 360 });
         AdjustWindowRectExForDpi(&mut bounds, STYLE, 0, 0, self.dpi.get());
         let width = bounds.right - bounds.left;
         let height = bounds.bottom - bounds.top;
@@ -482,15 +483,16 @@ impl Panel {
                 DT_CENTER,
             );
             let content = if pairing {
-                self.hub.payload(ip, &self.ips.borrow())
+                self.hub.pairing_payload(ip)
             } else {
                 format!("http://{ip}:{PORT}/{APK}")
             };
-            if let Ok(code) = QrCode::new(content.as_bytes()) {
+            if let Ok(code) = QrCode::with_error_correction_level(content.as_bytes(), EcLevel::L) {
                 let cells = code.width() as i32;
-                let step = self.px(222) / (cells + 8);
+                let max_side = self.px(260);
+                let step = (max_side / cells).max(1);
                 let left = (self.px(WIDTH) - step * cells) / 2;
-                let top = self.px(151) - step * cells / 2;
+                let top = self.px(38) + (max_side - step * cells) / 2;
                 let brush = CreateSolidBrush(INK);
                 for row in 0..cells {
                     for col in 0..cells {
@@ -514,13 +516,13 @@ impl Panel {
             }
             let pin = &self.hub.pin;
             let info = if pairing {
-                format!("配对码   {}  {}  {}", &pin[..4], &pin[4..8], &pin[8..])
+                format!("配对码   {}  {}  {}", pin.get(..4).unwrap_or(""), pin.get(4..8).unwrap_or(""), pin.get(8..).unwrap_or(""))
             } else {
                 "请用手机相机扫码下载".into()
             };
             self.text(
                 dc,
-                self.rect(8, 256, 300, 22),
+                self.rect(8, 318, 300, 22),
                 &info,
                 14,
                 true,
@@ -529,7 +531,7 @@ impl Panel {
             );
             self.text(
                 dc,
-                self.rect(8, 278, 300, 20),
+                self.rect(8, 340, 300, 20),
                 &format!("{ip}:{PORT}"),
                 12,
                 false,
@@ -757,7 +759,15 @@ pub fn show(hub: Arc<Hub>, home: &Path) -> std::io::Result<()> {
         }
         ShowWindow(hwnd, SW_SHOW);
         let mut msg = MSG::default();
-        while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+        loop {
+            let result = GetMessageW(&mut msg, null_mut(), 0, 0);
+            if result < 0 {
+                log::error("ui", "GetMessageW failed");
+                return Err(std::io::Error::last_os_error());
+            }
+            if result == 0 {
+                break;
+            }
             if msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE as usize {
                 SendMessageW(hwnd, WM_COMMAND, HOME, 0);
                 continue;

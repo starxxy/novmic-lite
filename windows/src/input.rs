@@ -95,9 +95,18 @@ fn send_events(seq: &[INPUT]) -> bool {
     if seq.is_empty() {
         return true;
     }
-    unsafe {
-        SendInput(seq.len() as u32, seq.as_ptr(), size_of::<INPUT>() as i32) == seq.len() as u32
+    for batch in seq.chunks(64) {
+        let sent = unsafe {
+            SendInput(batch.len() as u32, batch.as_ptr(), size_of::<INPUT>() as i32)
+        };
+        if sent != batch.len() as u32 {
+            return false;
+        }
+        if seq.len() > batch.len() {
+            thread::sleep(Duration::from_millis(1));
+        }
     }
+    true
 }
 
 fn push_key(seq: &mut Vec<INPUT>, vk: u16, scan: u16, flags: u32) {

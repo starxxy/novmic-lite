@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 import 'log.dart';
 import 'workspace.dart';
@@ -17,10 +18,11 @@ Future<void> main() async {
   };
   PlatformDispatcher.instance.onError = (error, stack) {
     AppLog.error('app', 'unhandled ${error.runtimeType}');
-    return false;
+    return true;
   };
   runApp(const LiteApp());
 }
+
 const blue = Color(0xff0967d6);
 const ink = Color(0xff182a43);
 const mist = Color(0xfff3f6fa);
@@ -57,13 +59,23 @@ class Pad extends StatefulWidget {
 }
 
 class _PadState extends State<Pad> with WidgetsBindingObserver {
+  static const _network = MethodChannel('novmic/network');
   final desk = Workspace();
   final focus = FocusNode();
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    desk.initialize();
+    _network.setMethodCallHandler((call) async {
+      if (call.method == 'changed' || call.method == 'bound') {
+        desk.networkChanged(call.arguments as String?,
+            initial: call.method == 'bound');
+      }
+    });
+    unawaited(desk.initialize().catchError((error, stack) {
+      AppLog.error('storage', 'initialize failed ${error.runtimeType}');
+      if (mounted) alert('本地数据读取失败，请重试');
+    }));
   }
 
   @override
@@ -72,6 +84,7 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _network.setMethodCallHandler(null);
     desk.dispose();
     focus.dispose();
     super.dispose();
@@ -91,7 +104,7 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
       return;
     }
     HapticFeedback.lightImpact();
-    if (!await desk.sendTextOrEnter() && mounted && !desk.warning) {
+    if (!await desk.sendTextOrEnter() && mounted) {
       alert('发送失败，请检查连接');
     }
     if (mounted) focus.requestFocus();
@@ -103,26 +116,37 @@ class _PadState extends State<Pad> with WidgetsBindingObserver {
       await showDialog<void>(context: context, builder: (_) => Manual(desk));
       return;
     }
+    if (!desk.beginScan()) return;
+    Future<bool?>? verification;
     try {
       final text =
           await const MethodChannel('novmic/scan').invokeMethod<String>(method);
       if (text == null || !mounted) return;
       if (text.isEmpty) {
         AppLog.warn('pair', 'scan returned no data');
-        alert('未识别到配对码，请检查相机权限，或使用手动输入');
+        alert('未识别到配对码，请检查相机/相册权限，或使用手动输入');
         return;
       }
       final host = Host.scan(text);
       final ok = await confirmHost(context, host, desk);
       if (!mounted || !ok) return;
       alert('正在验证电脑…');
-      alert(await desk.pair(host) ? '配对成功' : '连接失败，请检查电脑地址和配对码');
+      verification = desk.pair(host);
     } on FormatException {
       AppLog.warn('pair', 'scanned pairing data is invalid');
-      alert('请扫描电脑上“配对手机”页面的二维码');
+      alert('配对二维码无效，请扫描电脑上“配对手机”页面的二维码');
+    } on MissingPluginException {
+      AppLog.warn('pair', 'scan plugin unavailable');
+      alert('扫码功能暂不可用，请手动输入');
     } on PlatformException catch (error) {
       AppLog.warn('pair', 'scan unavailable code=${error.code}');
       alert('无法打开相机或相册，请手动输入');
+    } finally {
+      desk.finishScan();
+    }
+    final paired = await verification;
+    if (paired != null) {
+      alert(paired ? '配对成功' : '连接失败，请确认电脑端已启动，且手机与电脑在同一局域网');
     }
   }
 

@@ -43,16 +43,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             format!("{:012}", rand::rng().random_range(0u64..1_000_000_000_000)),
         )?;
     }
-    let pin = fs::read_to_string(file)?.trim().to_owned();
+    let mut pin = fs::read_to_string(&file)?.trim().to_owned();
     if pin.len() != 12 || !pin.bytes().all(|c| c.is_ascii_digit()) {
-        log::error("startup", "pairing file format is invalid");
-        return Err("原配对文件格式有误，已保留原文件。".into());
+        let backup = file.with_extension(format!("txt.bak-{}", rand::random::<u64>()));
+        let _ = fs::rename(&file, backup);
+        pin = format!("{:012}", rand::rng().random_range(0u64..1_000_000_000_000));
+        fs::write(&file, &pin)?;
+        log::warn("startup", "pairing file was invalid and regenerated");
+    }
+    let apk = env::current_exe()?.with_file_name(server::APK);
+    if !apk.is_file() {
+        return Err("缺少内置安卓包，请重新复制完整应用。".into());
     }
     let hub = Arc::new(server::Hub::new(
         pin,
         env::var("COMPUTERNAME").unwrap_or("Windows".into()),
         "Windows",
-        env::current_exe()?.with_file_name(server::APK),
+        apk,
     ));
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)

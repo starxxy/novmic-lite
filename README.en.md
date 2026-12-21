@@ -45,16 +45,18 @@ The Windows installer and both macOS DMGs bundle the same official Android APK. 
 
 See the [English illustrated guide](https://starxxy.github.io/novmic-lite/en.html) for the numbered screenshots.
 
+**Reconnecting after a network change.** With 3.0.6 on both devices, the phone uses UDP 9757 to find paired computers on the same trusted LAN when connectivity returns or a connection fails. It saves a new address only after mutual authentication. Older desktops and networks that block broadcasts can still use saved addresses. If the address changed and discovery fails, check client isolation and firewall settings or scan again. Camera and gallery pairing wait until the app is back in the foreground.
+
 ## Download
 
 Open the [latest GitHub release](https://github.com/starxxy/novmic-lite/releases/latest) for:
 
-- `novmic-Lite-Setup-v3.0.4.exe`
-- `novmic-Lite-windows-x64-v3.0.4.zip`
-- `novmic-Lite-macOS-arm64-v3.0.4.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.4.dmg`
-- `novmic-Lite-android-v3.0.4.apk`
-- `SHA256SUMS-github-v3.0.4.txt`
+- `novmic-Lite-Setup-v3.0.6.exe`
+- `novmic-Lite-windows-x64-v3.0.6.zip`
+- `novmic-Lite-macOS-arm64-v3.0.6.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.6.dmg`
+- `novmic-Lite-android-v3.0.6.apk`
+- `SHA256SUMS-github-v3.0.6.txt`
 
 ## Diagnostics
 

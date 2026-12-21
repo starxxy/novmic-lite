@@ -5,6 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:novmic_lite/workspace.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class TestDiscovery extends LanDiscovery {
+  TestDiscovery(this.found);
+  final String? found;
+  int calls = 0;
+  @override
+  Future<String?> find(Host host) async {
+    calls++;
+    return found;
+  }
+}
+
 const code = '012345678901';
 Map<String, dynamic> device(String pin, String ip) => {
       'ip': ip,
@@ -29,6 +40,7 @@ class Stub {
   final clients = <WebSocket>{};
   late HttpServer server;
   bool lost = false;
+  bool wrongProof = false;
   int sessions = 0;
   Future<void> start() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -43,7 +55,8 @@ class Stub {
           expect(frame['proof'], signMessage(key, 'phone:fixture'));
           socket.add(jsonEncode({
             'type': 'connected',
-            'proof': signMessage(key, "pc:${frame['client_nonce']}"),
+            'proof': signMessage(
+                wrongProof ? 'wrong' : key, "pc:${frame['client_nonce']}"),
             'text_receipts': true
           }));
         } else {
@@ -150,6 +163,26 @@ void main() {
     }));
     expect(host.routes, ['10.1.2.3', '192.168.1.3']);
   });
+  test('discovery matches desktop fixture and rejects other devices and replay',
+      () {
+    const nonce = '0123456789abcdefghijklmnopqrstuv';
+    final host = Host(code, 9757, ['10.1.2.3']);
+    expect(LanDiscovery.request(code, nonce),
+        'NML1:$nonce:de71784e2b77185bdc30467e36a3190d2cdd7e9b9390561292ff9905b3a76bde');
+    final reply = ascii.encode(
+        'NML1:9757:cbb567ccd79cf753a6f36708ed56c664062e11f7bfd9ad564a7acb0c7854042a');
+    const ip = '192.168.1.8';
+    expect(LanDiscovery.verify(host, nonce, ip, 9757, reply), ip);
+    expect(LanDiscovery.verify(host, ticket(), ip, 9757, reply), isNull);
+    expect(
+        LanDiscovery.verify(
+            Host('222222222222', 9757, [ip]), nonce, ip, 9757, reply),
+        isNull);
+    expect(LanDiscovery.verify(host, nonce, '8.8.8.8', 9757, reply), isNull);
+    expect(LanDiscovery.verify(host, nonce, ip, 9758, reply), isNull);
+    expect(
+        LanDiscovery.verify(host, nonce, ip, 9757, reply.sublist(1)), isNull);
+  });
   group('sessions', () {
     late Stub pc;
     late Workspace model;
@@ -166,6 +199,104 @@ void main() {
     tearDown(() async {
       model.dispose();
       await pc.close();
+    });
+    test('scan result before resume waits and pairs without a second dial',
+        () async {
+      model.lifecycle(AppLifecycleState.paused);
+      final before = pc.sessions;
+      bool? result;
+      final pairing = model.pair(pc.host).then((ok) => result = ok);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(result, isNull);
+      expect(pc.sessions, before);
+      model.lifecycle(AppLifecycleState.resumed);
+      expect(await pairing, isTrue);
+      await until(() => model.isConnected);
+      expect(pc.sessions, before + 1);
+    });
+    test('slow gallery decode after resume does not dial a saved PC twice',
+        () async {
+      final before = pc.sessions;
+      expect(model.beginScan(), true);
+      model.lifecycle(AppLifecycleState.paused);
+      model.lifecycle(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(pc.sessions, before);
+      final pair = model.pair(pc.host);
+      model.finishScan();
+      expect(await pair, true);
+      expect(pc.sessions, before + 1);
+      expect(model.beginScan(), true);
+      model.lifecycle(AppLifecycleState.paused);
+      model.lifecycle(AppLifecycleState.resumed);
+      model.finishScan();
+      await until(() => model.isConnected);
+      expect(pc.sessions, before + 2);
+    });
+    test('network returns while scan is waiting for binding', () async {
+      model.lifecycle(AppLifecycleState.paused);
+      final before = pc.sessions;
+      final pair = model.pair(pc.host);
+      model.networkChanged(null, initial: true);
+      model.lifecycle(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(pc.sessions, before);
+      model.networkChanged('192.168.1.255');
+      expect(await pair, true);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(pc.sessions, before + 1);
+    });
+    test('network lost stops retries, callback burst reconnects once',
+        () async {
+      final before = pc.sessions;
+      await pc.clients.single.close();
+      await until(() => !model.isConnected);
+      model.networkChanged(null);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(pc.sessions, before);
+      model.networkChanged('192.168.1.255');
+      model.networkChanged('192.168.2.255');
+      await until(() => model.isConnected);
+      expect(pc.sessions, before + 1);
+      model.lifecycle(AppLifecycleState.paused);
+      model.networkChanged('192.168.3.255');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(model.isConnected, false);
+      expect(pc.sessions, before + 1);
+    });
+    test('detaching cancels a scan waiting for resume', () async {
+      model.lifecycle(AppLifecycleState.paused);
+      final pair = model.pair(pc.host);
+      model.lifecycle(AppLifecycleState.detached);
+      expect(await pair, isNull);
+    });
+    test('new address is preferred only after WebSocket verification',
+        () async {
+      final routes = List.generate(16, (i) => '127.0.0.${i + 2}');
+      final host = Host(code, pc.server.port, routes.toList());
+      final probe = TestDiscovery('127.0.0.1');
+      final channel = Channel(host, () {}, model.timeout, discovery: probe);
+      addTearDown(channel.stop);
+      expect(await channel.start(discover: true), true);
+      expect(probe.calls, 1);
+      expect(host.routes, ['127.0.0.1', ...routes.take(15)]);
+      expect(host.routes.length, 16);
+      final previous = Host(code, pc.server.port, ['127.0.0.2']);
+      final rejected =
+          Channel(previous, () {}, model.timeout, discovery: probe);
+      addTearDown(rejected.stop);
+      pc.wrongProof = true;
+      expect(await rejected.start(once: true), false);
+      expect(probe.calls, 2);
+      expect(previous.routes, ['127.0.0.2']);
+    });
+    test('desktop without discovery still connects to stored address',
+        () async {
+      final probe = TestDiscovery(null);
+      final channel = Channel(pc.host, () {}, model.timeout, discovery: probe);
+      addTearDown(channel.stop);
+      expect(await channel.start(discover: true), true);
+      expect(probe.calls, 1);
     });
     test('foreground only plus reconnect after socket loss', () async {
       model.lifecycle(AppLifecycleState.paused);

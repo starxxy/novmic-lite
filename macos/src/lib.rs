@@ -6,7 +6,7 @@ mod log;
 mod network;
 #[path = "../../common/server.rs"]
 mod server;
-use qrcode::{Color, QrCode};
+use qrcode::{Color, EcLevel, QrCode};
 use rand::Rng;
 use serde_json::json;
 use std::{
@@ -108,7 +108,9 @@ fn start(home: &str, resources: &str, name: &str) -> io::Result<()> {
         })
 }
 fn string(s: String) -> *mut c_char {
-    CString::new(s).unwrap_or_default().into_raw()
+    CString::new(s)
+        .unwrap_or_else(|_| CString::new("未知错误").expect("literal has no NUL"))
+        .into_raw()
 }
 // AppKit passes non-null UTF-8 strings valid for this call and frees results with nm_free.
 #[unsafe(no_mangle)]
@@ -117,7 +119,13 @@ unsafe extern "C" fn nm_start(
     resources: *const c_char,
     name: *const c_char,
 ) -> *mut c_char {
-    let read = |p| unsafe { CStr::from_ptr(p) }.to_string_lossy();
+    let read = |p: *const c_char| {
+        if p.is_null() {
+            std::borrow::Cow::Borrowed("")
+        } else {
+            unsafe { CStr::from_ptr(p) }.to_string_lossy()
+        }
+    };
     match start(&read(home), &read(resources), &read(name)) {
         Ok(()) => std::ptr::null_mut(),
         Err(e) => {
@@ -134,7 +142,11 @@ unsafe extern "C" fn nm_free(p: *mut c_char) {
 }
 fn snapshot(h: &server::Hub, selection: usize, mode: u8) -> String {
     let ips = h.ips.lock().unwrap().clone();
-    let mut state = json!({"count":ips.len(),"online":h.online.load(Ordering::Relaxed)});
+    let mut state = json!({
+        "count": ips.len(),
+        "online": h.online.load(Ordering::Relaxed),
+        "ips": ips.iter().map(|ip| ip.to_string()).collect::<Vec<_>>()
+    });
     if !ips.is_empty() {
         let ip = ips[selection % ips.len()];
         let address = format!("{ip}:{}", server::PORT);
@@ -142,11 +154,11 @@ fn snapshot(h: &server::Hub, selection: usize, mode: u8) -> String {
         if mode != 0 {
             let data = if mode == 1 {
                 state["pin"] = json!(h.pin);
-                h.payload(ip, &ips[..ips.len().min(16)])
+                h.pairing_payload(ip)
             } else {
                 format!("http://{address}/{}", server::APK)
             };
-            if let Ok(qr) = QrCode::new(data.as_bytes()) {
+            if let Ok(qr) = QrCode::with_error_correction_level(data.as_bytes(), EcLevel::L) {
                 state["width"] = json!(qr.width());
                 let bits: String = qr
                     .to_colors()
@@ -164,7 +176,10 @@ fn snapshot(h: &server::Hub, selection: usize, mode: u8) -> String {
 }
 #[unsafe(no_mangle)]
 extern "C" fn nm_state(selection: usize, mode: u8) -> *mut c_char {
-    string(snapshot(&SERVICE.get().unwrap().hub, selection, mode))
+    match SERVICE.get() {
+        Some(service) => string(snapshot(&service.hub, selection, mode)),
+        None => std::ptr::null_mut(),
+    }
 }
 #[cfg(test)]
 mod tests {

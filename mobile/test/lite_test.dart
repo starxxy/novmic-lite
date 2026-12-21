@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:novmic_lite/main.dart';
@@ -18,6 +19,26 @@ void main() {
           'proof': signMessage('012345678901', "pc:${reply['client_nonce']}")
         }),
         isFalse);
+  });
+  testWidgets('cancel is silent and invalid QR is not a connection failure',
+      (tester) async {
+    const scan = MethodChannel('novmic/scan');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? response;
+    messenger.setMockMethodCallHandler(scan, (_) async => response);
+    addTearDown(() => messenger.setMockMethodCallHandler(scan, null));
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const LiteApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('扫码连接'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    response = '{"type":"other"}';
+    await tester.tap(find.text('扫码连接'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('配对二维码无效'), findsOneWidget);
+    expect(find.textContaining('连接失败'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
   testWidgets('compact display exposes pairing and text controls',
       (tester) async {

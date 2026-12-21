@@ -54,8 +54,14 @@ class Workspace extends ChangeNotifier {
   int _cursor = 0, _revision = 0;
   bool auto = true, enter = false, warning = false;
   bool _disposed = false, _visible = true, _internal = false;
+  bool _scanning = false;
   AddressBook? _saved;
   Channel? _pending;
+  Completer<void>? _resume;
+  Completer<void>? _waitingForNetwork;
+  String _broadcast = '255.255.255.255';
+  Timer? _reconnect;
+  int _networkVersion = 0;
   Timer? _debounce;
   Future<bool>? _flight;
   Json? _unsure;
@@ -66,6 +72,7 @@ class Workspace extends ChangeNotifier {
   Channel? get current => peers[_saved?.active];
   bool get isConnected => current?.phase == Phase.online;
   bool get _live => _visible && !_disposed;
+  bool get _canConnect => _live && _waitingForNetwork == null;
   bool get composing =>
       textController.value.isComposingRangeValid &&
       !textController.value.composing.isCollapsed;
@@ -87,54 +94,79 @@ class Workspace extends ChangeNotifier {
     _update();
   }
 
-  void _open(Host h) {
+  Channel _channel(Host host, VoidCallback changed) =>
+      Channel(host, changed, timeout,
+          discovery: LanDiscovery(broadcast: () => _broadcast));
+
+  void _open(Host h, {Channel? verified}) {
     peers[h.pin]?.stop();
-    final channel = Channel(h, () {
-      if (!_disposed && peers[h.pin]?.ready == true) {
+    void changed() {
+      if (!_disposed && peers[h.pin]?.phase == Phase.online) {
         unawaited(_saved!.persist());
       }
       _update();
-    }, timeout);
+    }
+
+    final channel = verified ?? _channel(h, changed);
+    verified?.adopt(changed);
     peers[h.pin] = channel;
-    if (_live) unawaited(channel.start());
+    if (_canConnect && verified == null) unawaited(channel.start());
   }
 
-  Future<bool> pair(Host h) async {
+  // null means cancelled (backgrounded, superseded or disposed). Only an
+  // actual verification failure should produce a connection error.
+  Future<bool?> pair(Host h) async {
     final routes = h.routes.length;
-    if (!_live || _saved == null) {
-      AppLog.warn(
-          'pair',
-          'skipped: visible=$_visible disposed=$_disposed saved=${_saved != null}');
-      return false;
-    }
-    _pending?.stop();
-    final check = Channel(h, () {}, timeout);
+    if (_disposed) return null;
+    _cancelPending();
+    final check = _channel(h, () {});
     _pending = check;
-    AppLog.info('pair', 'verify started routes=$routes port=${h.port}');
     try {
-      final ok = await check
-          .start(once: true)
-          .timeout(const Duration(seconds: 16), onTimeout: () => false);
-      if (!ok) {
+      // Android may deliver the scan result before Flutter gets resumed.
+      // Don't spend any of the verification budget behind the scanner.
+      while (_resume != null && _pending == check) {
+        await _resume!.future;
+      }
+      if (!_live || _pending != check) return null;
+      if (_saved == null) return false;
+      final budget = Duration(seconds: (8 + routes * 8).clamp(16, 120).toInt());
+      AppLog.info('pair', 'verify started routes=$routes port=${h.port}');
+      final elapsed = Stopwatch()..start();
+      var ok = false;
+      while (elapsed.elapsed < budget) {
+        final waiting = _waitingForNetwork;
+        if (waiting != null) {
+          await waiting.future
+              .timeout(budget - elapsed.elapsed, onTimeout: () {});
+          if (!_live || _pending != check) return null;
+          continue;
+        }
+        final network = _networkVersion;
+        ok = await check
+            .start(once: true)
+            .timeout(budget - elapsed.elapsed, onTimeout: () => false);
+        if (!_live || _pending != check) return null;
+        if (network == _networkVersion) break;
+      }
+      if (!ok || check.phase != Phase.online) {
         AppLog.warn('pair', 'verify failed routes=$routes port=${h.port}');
         return false;
       }
-      if (!_live) {
-        AppLog.warn('pair', 'verify interrupted: workspace left foreground');
-        return false;
-      }
-      if (check != _pending) {
-        AppLog.warn('pair', 'verify superseded by another request');
-        return false;
-      }
       _saved!.add(h);
-      _open(h);
+      _pending = null;
+      _open(h, verified: check);
       await select(h.pin);
       AppLog.info('pair', 'success');
       return true;
     } finally {
-      check.stop();
-      if (_pending == check) _pending = null;
+      if (peers[h.pin] != check) check.stop();
+      if (_pending == check) {
+        _pending = null;
+        final previous = peers[h.pin];
+        if (_canConnect && previous?.phase == Phase.offline) {
+          unawaited(previous!.start());
+        }
+      }
     }
   }
 
@@ -190,31 +222,112 @@ class Workspace extends ChangeNotifier {
     _update();
     await saved.persist();
     final next = current;
-    if (_live && next != null && next.phase == Phase.offline) {
+    if (_canConnect && next != null && next.phase == Phase.offline) {
       unawaited(next.start());
     }
     return true;
   }
 
   void refresh() {
-    if (_live) current?.start();
+    if (_canConnect) current?.start(discover: true);
+  }
+
+  // Gallery decoding may finish after resumed. Defer automatic dials until
+  // we know which saved computer the scan itself is about to verify.
+  bool beginScan() {
+    if (_scanning || _disposed) return false;
+    _scanning = true;
+    return true;
+  }
+
+  void finishScan() {
+    if (!_scanning) return;
+    _scanning = false;
+    _restorePeers(discover: true);
+  }
+
+  void _restorePeers({required bool discover}) {
+    if (!_canConnect || _scanning) return;
+    for (final c in peers.values) {
+      if (c.phase == Phase.offline && c.host.pin != _pending?.host.pin) {
+        unawaited(c.start(discover: discover));
+      }
+    }
+  }
+
+  void networkChanged(String? broadcast, {bool initial = false}) {
+    if (_disposed) return;
+    _reconnect?.cancel();
+    _networkVersion++;
+    _pending?.stop();
+    if (broadcast == null) {
+      AppLog.info('network', 'waiting for local IPv4');
+      _waitingForNetwork ??= Completer<void>();
+      for (final c in peers.values) {
+        c.stop();
+      }
+      _update();
+      return;
+    }
+    _broadcast = broadcast;
+    _waitingForNetwork?.complete();
+    _waitingForNetwork = null;
+    if (!_live || initial || _scanning) return;
+    final reconnect = peers.values.toList();
+    _reconnect = Timer(const Duration(milliseconds: 180), () {
+      if (!_canConnect || _scanning) return;
+      AppLog.info('network', 'local network changed; reconnecting');
+      for (final c in reconnect) {
+        if (peers[c.host.pin] == c && c.host.pin != _pending?.host.pin) {
+          unawaited(c.start(discover: true));
+        }
+      }
+    });
+  }
+
+  void _finishWait() {
+    _resume?.complete();
+    _resume = null;
+  }
+
+  void _cancelPending() {
+    if (_pending == null) return;
+    _pending!.stop();
+    _pending = null;
+    // Release a cancelled verification even if the network never returns.
+    if (_waitingForNetwork != null) {
+      _waitingForNetwork!.complete();
+      _waitingForNetwork = Completer<void>();
+    }
+    if (_resume != null) {
+      _finishWait();
+      _resume = Completer<void>();
+    }
   }
 
   void lifecycle(AppLifecycleState value) {
     if (_disposed) return;
     if (value == AppLifecycleState.resumed) {
       AppLog.info('lifecycle', 'resumed');
+      final wasHidden = !_visible;
       _visible = true;
-      for (final c in peers.values) {
-        if (c.phase == Phase.offline) unawaited(c.start());
-      }
+      _finishWait();
+      _restorePeers(discover: wasHidden);
+    } else if (value == AppLifecycleState.inactive ||
+        value == AppLifecycleState.hidden) {
+      _resume ??= Completer<void>();
     } else if (value == AppLifecycleState.paused ||
         value == AppLifecycleState.detached) {
       AppLog.info('lifecycle', '${value.name}: pausing connections');
       _visible = false;
+      _reconnect?.cancel();
+      if (value == AppLifecycleState.detached) {
+        _finishWait();
+      } else {
+        _resume ??= Completer<void>();
+      }
       _debounce?.cancel();
-      _pending?.stop();
-      _pending = null;
+      _cancelPending();
       for (final c in peers.values) {
         c.stop();
       }
@@ -352,8 +465,9 @@ class Workspace extends ChangeNotifier {
     Future<bool> step(Json command) async {
       final retry = _unsure;
       if (retry != null &&
-          !command.entries.every((e) => retry[e.key] == e.value)) {
+          command.entries.any((e) => retry[e.key] != e.value)) {
         AppLog.warn('delivery', 'retry state mismatch');
+        _unsure = null;
         return false;
       }
       final message =
@@ -401,8 +515,12 @@ class Workspace extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _finishWait();
+    _waitingForNetwork?.complete();
+    _reconnect?.cancel();
     _debounce?.cancel();
     _pending?.stop();
+    _pending = null;
     for (final pc in peers.values) {
       pc.stop();
     }

@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "novmic-lite"
-version = "3.0.4"
+version = "3.0.6"
 dependencies = [
  "axum",
  "hex",
@@ -337,6 +337,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
