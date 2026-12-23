@@ -28,6 +28,8 @@ novmic Lite 让手机继续使用熟悉的系统输入法和语音识别，并�
 
 Windows 默认优先使用真实网卡上的 `192.168.*` 地址，其次使用真实网卡上的 `10.*` 地址；EasyTier、Hyper-V、VPN 等虚拟网卡排在其后。点击“选择网卡”可指定具体网卡，选择会在下次启动时恢复。
 
+官方博客与详细说明：[9号造物博客（maker9.cn）](https://maker9.cn/) · [novmic Lite 产品页与版本更新记录](https://maker9.cn/products/novmic-lite/) · [图文使用说明](https://maker9.cn/posts/novmic-lite/)
+
 ## 支持平台
 
 | 平台 | 版本 | 架构 | 安装包 |
@@ -51,12 +53,12 @@ Windows 安装器和两个 macOS DMG 都携带同一份正式 Android APK。GitH
 
 打开 [GitHub Release](https://github.com/starxxy/novmic-lite/releases/latest) 下载：
 
-- `novmic-Lite-Setup-v3.0.4.exe`
-- `novmic-Lite-windows-x64-v3.0.4.zip`
-- `novmic-Lite-macOS-arm64-v3.0.4.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.4.dmg`
-- `novmic-Lite-android-v3.0.4.apk`
-- `SHA256SUMS-github-v3.0.4.txt`
+- `novmic-Lite-Setup-v3.0.6.exe`
+- `novmic-Lite-windows-x64-v3.0.6.zip`
+- `novmic-Lite-macOS-arm64-v3.0.6.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.6.dmg`
+- `novmic-Lite-android-v3.0.6.apk`
+- `SHA256SUMS.txt`
 
 ## 诊断日志
 
