@@ -26,6 +26,8 @@ novmic Lite keeps your phone keyboard and voice input, then sends typed text dir
 
 On Windows, real adapters with a `192.168.*` address are preferred first, followed by real adapters with a `10.*` address. Virtual adapters such as EasyTier, Hyper-V and VPN interfaces are ranked after them. Use “Choose network adapter” to select a specific adapter, and the choice is restored on the next launch.
 
+Official blog & release notes: [Maker9 Blog (maker9.cn)](https://maker9.cn/en/) · [novmic Lite Product Page](https://maker9.cn/en/products/novmic-lite/) · [Full Guide & Changelog](https://maker9.cn/en/posts/novmic-lite/)
+
 ## Supported platforms
 
 | Platform | Version | Architecture | Package |
@@ -49,12 +51,12 @@ See the [English illustrated guide](https://starxxy.github.io/novmic-lite/en.htm
 
 Open the [latest GitHub release](https://github.com/starxxy/novmic-lite/releases/latest) for:
 
-- `novmic-Lite-Setup-v3.0.4.exe`
-- `novmic-Lite-windows-x64-v3.0.4.zip`
-- `novmic-Lite-macOS-arm64-v3.0.4.dmg`
-- `novmic-Lite-macOS-x86_64-v3.0.4.dmg`
-- `novmic-Lite-android-v3.0.4.apk`
-- `SHA256SUMS-github-v3.0.4.txt`
+- `novmic-Lite-Setup-v3.0.6.exe`
+- `novmic-Lite-windows-x64-v3.0.6.zip`
+- `novmic-Lite-macOS-arm64-v3.0.6.dmg`
+- `novmic-Lite-macOS-x86_64-v3.0.6.dmg`
+- `novmic-Lite-android-v3.0.6.apk`
+- `SHA256SUMS.txt`
 
 ## Diagnostics
 
